@@ -2,11 +2,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Save, Search } from "lucide-react";
+import { Save, Search, FilePlus } from "lucide-react";
 import { useState } from "react";
+import { useOrderContext, type OrderStatus } from "@/contexts/OrderContext";
+import { useToast } from "@/hooks/use-toast";
+
+const statusColors: Record<OrderStatus, string> = {
+  "Neu": "bg-blue-500",
+  "Offen": "bg-yellow-500",
+  "Bearbeitet": "bg-orange-500",
+  "Klärung": "bg-purple-500",
+  "Abgeschlossen": "bg-green-600"
+};
 
 export default function OrderHeader() {
+  const { status, setStatus, resetOrder, isLocked } = useOrderContext();
+  const { toast } = useToast();
   const [kdNr, setKdNr] = useState("");
   const [firma, setFirma] = useState("");
   const [podNumber, setPodNumber] = useState("78903432");
@@ -15,7 +28,19 @@ export default function OrderHeader() {
   const [frsnr, setFrsnr] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
+  const handleNeuerAuftrag = () => {
+    resetOrder();
+    toast({
+      title: "Neuer Auftrag",
+      description: "Alle Felder wurden zurückgesetzt.",
+    });
+  };
+
   const handleSave = () => {
+    toast({
+      title: "Speichern",
+      description: "Auftrag wird gespeichert...",
+    });
     console.log("Auftrag speichern", { kdNr, firma, podNumber, masterAwb, orderId, frsnr });
   };
 
@@ -101,62 +126,100 @@ export default function OrderHeader() {
           </div>
         </div>
 
-        {/* Rechter Bereich: Suche & Speichern Buttons */}
-        <div className="flex items-end gap-2 h-full">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="secondary" size="sm" className="h-9" data-testid="button-search">
-                <Search className="h-4 w-4 mr-2" />
-                Suche
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
-              <DialogHeader>
-                <DialogTitle>Auftragssuche</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                {/* Suchfeld */}
-                <div className="flex gap-2">
-                  <div className="flex-1">
-                    <Input
-                      placeholder="Suche nach Auftragsnummer, Firma, Empfänger, Adresse, PLZ..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                      className="h-10"
-                      data-testid="input-search-query"
-                    />
+        {/* Rechter Bereich: Action Buttons & Status */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="default" 
+              size="sm" 
+              className="h-9"
+              onClick={handleNeuerAuftrag}
+              data-testid="button-neuer-auftrag"
+            >
+              <FilePlus className="h-4 w-4 mr-1" />
+              Neuer Auftrag
+            </Button>
+            
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="secondary" size="sm" className="h-9" data-testid="button-search">
+                  <Search className="h-4 w-4 mr-2" />
+                  Suche
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+                <DialogHeader>
+                  <DialogTitle>Auftragssuche</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  {/* Suchfeld */}
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <Input
+                        placeholder="Suche nach Auftragsnummer, Firma, Empfänger, Adresse, PLZ..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                        className="h-10"
+                        data-testid="input-search-query"
+                      />
+                    </div>
+                    <Button onClick={handleSearch} data-testid="button-search-submit">
+                      <Search className="h-4 w-4 mr-2" />
+                      Suchen
+                    </Button>
                   </div>
-                  <Button onClick={handleSearch} data-testid="button-search-submit">
-                    <Search className="h-4 w-4 mr-2" />
-                    Suchen
-                  </Button>
-                </div>
 
-                {/* Suchergebnisse */}
-                <div className="border rounded-md overflow-hidden">
-                  <div className="max-h-96 overflow-y-auto">
-                    {searchQuery ? (
-                      <div className="p-8 text-center text-muted-foreground">
-                        <p>Suchergebnisse für: "{searchQuery}"</p>
-                        <p className="text-sm mt-2">Die Suche durchsucht alle Auftragsfelder: Datum, Kundennummer, Firma, POD-Nummer, Master AWB, Referenz, Kurier, System, Absender, Empfänger, Adressen, PLZ, etc.</p>
-                      </div>
-                    ) : (
-                      <div className="p-8 text-center text-muted-foreground">
-                        <Search className="h-12 w-12 mx-auto mb-2 opacity-20" />
-                        <p>Geben Sie einen Suchbegriff ein</p>
-                      </div>
-                    )}
+                  {/* Suchergebnisse */}
+                  <div className="border rounded-md overflow-hidden">
+                    <div className="max-h-96 overflow-y-auto">
+                      {searchQuery ? (
+                        <div className="p-8 text-center text-muted-foreground">
+                          <p>Suchergebnisse für: "{searchQuery}"</p>
+                          <p className="text-sm mt-2">Die Suche durchsucht alle Auftragsfelder: Datum, Kundennummer, Firma, POD-Nummer, Master AWB, Referenz, Kurier, System, Absender, Empfänger, Adressen, PLZ, etc.</p>
+                        </div>
+                      ) : (
+                        <div className="p-8 text-center text-muted-foreground">
+                          <Search className="h-12 w-12 mx-auto mb-2 opacity-20" />
+                          <p>Geben Sie einen Suchbegriff ein</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </DialogContent>
-          </Dialog>
-          
-          <Button onClick={handleSave} size="sm" className="h-9" data-testid="button-save">
-            <Save className="h-4 w-4 mr-2" />
-            Speichern
-          </Button>
+              </DialogContent>
+            </Dialog>
+            
+            <Button 
+              onClick={handleSave} 
+              size="sm" 
+              className="h-9"
+              disabled={isLocked}
+              data-testid="button-save"
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Speichern
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2 justify-end">
+            <span className="text-xs font-semibold text-muted-foreground">Status:</span>
+            <Badge className={`${statusColors[status]} text-white text-xs`} data-testid="badge-status">
+              {status}
+            </Badge>
+            <Select value={status} onValueChange={(value) => setStatus(value as OrderStatus)} disabled={isLocked}>
+              <SelectTrigger className="w-[130px] h-8" data-testid="select-status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Neu">Neu</SelectItem>
+                <SelectItem value="Offen">Offen</SelectItem>
+                <SelectItem value="Bearbeitet">Bearbeitet</SelectItem>
+                <SelectItem value="Klärung">Klärung</SelectItem>
+                <SelectItem value="Abgeschlossen">Abgeschlossen</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
     </div>
