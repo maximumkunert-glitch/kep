@@ -17,7 +17,6 @@ export default function OrderTabs() {
 
   const [kurierKosten, setKurierKosten] = useState("0.00");
   const [kurierCheck, setKurierCheck] = useState(false);
-  const [abschliessen, setAbschliessen] = useState(false);
   const [checkOption, setCheckOption] = useState("nein");
 
   return (
@@ -210,18 +209,6 @@ export default function OrderTabs() {
                   />
                   <Label htmlFor="kurier-kosten" className="text-xs cursor-pointer">
                     KurierKosten
-                  </Label>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="abschliessen"
-                    checked={abschliessen}
-                    onCheckedChange={(checked) => setAbschliessen(checked === true)}
-                    data-testid="checkbox-abschliessen"
-                  />
-                  <Label htmlFor="abschliessen" className="text-xs cursor-pointer">
-                    Abschließen
                   </Label>
                 </div>
               </div>
