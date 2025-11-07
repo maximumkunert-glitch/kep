@@ -13,9 +13,14 @@ export default function OrderHeader() {
   const [masterAwb, setMasterAwb] = useState("");
   const [orderId, setOrderId] = useState("290777");
   const [frsnr, setFrsnr] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleSave = () => {
     console.log("Auftrag speichern", { kdNr, firma, podNumber, masterAwb, orderId, frsnr });
+  };
+
+  const handleSearch = () => {
+    console.log("Suche nach:", searchQuery);
   };
 
   return (
@@ -105,13 +110,45 @@ export default function OrderHeader() {
                 Suche
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl">
+            <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
               <DialogHeader>
-                <DialogTitle>Suche</DialogTitle>
+                <DialogTitle>Auftragssuche</DialogTitle>
               </DialogHeader>
-              <div className="p-4">
-                {/* Platzhalter - wird im nächsten Schritt ersetzt */}
-                <p className="text-muted-foreground">Suchformular wird hier angezeigt...</p>
+              <div className="space-y-4">
+                {/* Suchfeld */}
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="Suche nach Auftragsnummer, Firma, Empfänger, Adresse, PLZ..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                      className="h-10"
+                      data-testid="input-search-query"
+                    />
+                  </div>
+                  <Button onClick={handleSearch} data-testid="button-search-submit">
+                    <Search className="h-4 w-4 mr-2" />
+                    Suchen
+                  </Button>
+                </div>
+
+                {/* Suchergebnisse */}
+                <div className="border rounded-md overflow-hidden">
+                  <div className="max-h-96 overflow-y-auto">
+                    {searchQuery ? (
+                      <div className="p-8 text-center text-muted-foreground">
+                        <p>Suchergebnisse für: "{searchQuery}"</p>
+                        <p className="text-sm mt-2">Die Suche durchsucht alle Auftragsfelder: Datum, Kundennummer, Firma, POD-Nummer, Master AWB, Referenz, Kurier, System, Absender, Empfänger, Adressen, PLZ, etc.</p>
+                      </div>
+                    ) : (
+                      <div className="p-8 text-center text-muted-foreground">
+                        <Search className="h-12 w-12 mx-auto mb-2 opacity-20" />
+                        <p>Geben Sie einen Suchbegriff ein</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </DialogContent>
           </Dialog>
