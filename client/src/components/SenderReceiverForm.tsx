@@ -8,32 +8,69 @@ import { Plus, ChevronsUpDown, Loader2 } from "lucide-react";
 import { useOrderContext } from "@/contexts/OrderContext";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 interface PlzResult {
   postalCode: string;
   name: string;
 }
 
+interface StreetResult {
+  name: string;
+  postalCode: string;
+  locality: string;
+}
+
 export default function SenderReceiverForm() {
   const { sender, receiver, setSender, setReceiver, isLocked } = useOrderContext();
+  const { toast } = useToast();
   
-  // Sender PLZ/Ort search states
+  // Sender PLZ/Ort/Street search states
   const [senderPlzOpen, setSenderPlzOpen] = useState(false);
   const [senderPlzSearch, setSenderPlzSearch] = useState("");
   const [senderOrtOpen, setSenderOrtOpen] = useState(false);
   const [senderOrtSearch, setSenderOrtSearch] = useState("");
+  const [senderStreetOpen, setSenderStreetOpen] = useState(false);
+  const [senderStreetSearch, setSenderStreetSearch] = useState("");
   
-  // Receiver PLZ/Ort search states
+  // Receiver PLZ/Ort/Street search states
   const [receiverPlzOpen, setReceiverPlzOpen] = useState(false);
   const [receiverPlzSearch, setReceiverPlzSearch] = useState("");
   const [receiverOrtOpen, setReceiverOrtOpen] = useState(false);
   const [receiverOrtSearch, setReceiverOrtSearch] = useState("");
+  const [receiverStreetOpen, setReceiverStreetOpen] = useState(false);
+  const [receiverStreetSearch, setReceiverStreetSearch] = useState("");
 
   // Debounced search terms
   const [senderPlzDebounced, setSenderPlzDebounced] = useState("");
   const [senderOrtDebounced, setSenderOrtDebounced] = useState("");
+  const [senderStreetDebounced, setSenderStreetDebounced] = useState("");
   const [receiverPlzDebounced, setReceiverPlzDebounced] = useState("");
   const [receiverOrtDebounced, setReceiverOrtDebounced] = useState("");
+  const [receiverStreetDebounced, setReceiverStreetDebounced] = useState("");
+
+  // Clear search inputs AND address fields when country changes
+  useEffect(() => {
+    setSenderPlzSearch("");
+    setSenderOrtSearch("");
+    setSenderStreetSearch("");
+    setSenderPlzDebounced("");
+    setSenderOrtDebounced("");
+    setSenderStreetDebounced("");
+    // Also clear the persisted fields to avoid stale cross-country data
+    setSender({ ...sender, plz: "", ort: "", strasse: "" });
+  }, [sender.land]);
+
+  useEffect(() => {
+    setReceiverPlzSearch("");
+    setReceiverOrtSearch("");
+    setReceiverStreetSearch("");
+    setReceiverPlzDebounced("");
+    setReceiverOrtDebounced("");
+    setReceiverStreetDebounced("");
+    // Also clear the persisted fields to avoid stale cross-country data
+    setReceiver({ ...receiver, plz: "", ort: "", strasse: "" });
+  }, [receiver.land]);
 
   // Debounce logic
   useEffect(() => {
@@ -47,6 +84,11 @@ export default function SenderReceiverForm() {
   }, [senderOrtSearch]);
 
   useEffect(() => {
+    const timer = setTimeout(() => setSenderStreetDebounced(senderStreetSearch), 300);
+    return () => clearTimeout(timer);
+  }, [senderStreetSearch]);
+
+  useEffect(() => {
     const timer = setTimeout(() => setReceiverPlzDebounced(receiverPlzSearch), 300);
     return () => clearTimeout(timer);
   }, [receiverPlzSearch]);
@@ -56,33 +98,113 @@ export default function SenderReceiverForm() {
     return () => clearTimeout(timer);
   }, [receiverOrtSearch]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setReceiverStreetDebounced(receiverStreetSearch), 300);
+    return () => clearTimeout(timer);
+  }, [receiverStreetSearch]);
+
   // API Queries - Sender PLZ
-  const { data: senderPlzResults = [], isLoading: senderPlzLoading } = useQuery<PlzResult[]>({
+  const { data: senderPlzResults = [], isLoading: senderPlzLoading, error: senderPlzError } = useQuery<PlzResult[]>({
     queryKey: [`/api/plz/localities/postalcode?country=${encodeURIComponent(sender.land)}&postalCode=${encodeURIComponent(senderPlzDebounced)}`],
     enabled: senderPlzDebounced.length >= 2 && senderPlzOpen,
     staleTime: 1000 * 60 * 5,
   });
 
   // API Queries - Sender Ort
-  const { data: senderOrtResults = [], isLoading: senderOrtLoading } = useQuery<PlzResult[]>({
+  const { data: senderOrtResults = [], isLoading: senderOrtLoading, error: senderOrtError } = useQuery<PlzResult[]>({
     queryKey: [`/api/plz/localities/name?country=${encodeURIComponent(sender.land)}&name=${encodeURIComponent(senderOrtDebounced)}`],
     enabled: senderOrtDebounced.length >= 2 && senderOrtOpen,
     staleTime: 1000 * 60 * 5,
   });
 
+  // API Queries - Sender Street
+  const { data: senderStreetResults = [], isLoading: senderStreetLoading, error: senderStreetError } = useQuery<StreetResult[]>({
+    queryKey: [`/api/plz/streets?country=${encodeURIComponent(sender.land)}&name=${encodeURIComponent(senderStreetDebounced)}&postalCode=${encodeURIComponent(sender.plz || '')}&locality=${encodeURIComponent(sender.ort || '')}`],
+    enabled: senderStreetDebounced.length >= 2 && senderStreetOpen,
+    staleTime: 1000 * 60 * 5,
+  });
+
   // API Queries - Receiver PLZ
-  const { data: receiverPlzResults = [], isLoading: receiverPlzLoading } = useQuery<PlzResult[]>({
+  const { data: receiverPlzResults = [], isLoading: receiverPlzLoading, error: receiverPlzError } = useQuery<PlzResult[]>({
     queryKey: [`/api/plz/localities/postalcode?country=${encodeURIComponent(receiver.land)}&postalCode=${encodeURIComponent(receiverPlzDebounced)}`],
     enabled: receiverPlzDebounced.length >= 2 && receiverPlzOpen,
     staleTime: 1000 * 60 * 5,
   });
 
   // API Queries - Receiver Ort
-  const { data: receiverOrtResults = [], isLoading: receiverOrtLoading } = useQuery<PlzResult[]>({
+  const { data: receiverOrtResults = [], isLoading: receiverOrtLoading, error: receiverOrtError } = useQuery<PlzResult[]>({
     queryKey: [`/api/plz/localities/name?country=${encodeURIComponent(receiver.land)}&name=${encodeURIComponent(receiverOrtDebounced)}`],
     enabled: receiverOrtDebounced.length >= 2 && receiverOrtOpen,
     staleTime: 1000 * 60 * 5,
   });
+
+  // API Queries - Receiver Street
+  const { data: receiverStreetResults = [], isLoading: receiverStreetLoading, error: receiverStreetError } = useQuery<StreetResult[]>({
+    queryKey: [`/api/plz/streets?country=${encodeURIComponent(receiver.land)}&name=${encodeURIComponent(receiverStreetDebounced)}&postalCode=${encodeURIComponent(receiver.plz || '')}&locality=${encodeURIComponent(receiver.ort || '')}`],
+    enabled: receiverStreetDebounced.length >= 2 && receiverStreetOpen,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Show error toasts
+  useEffect(() => {
+    if (senderPlzError) {
+      toast({
+        title: "Fehler bei PLZ-Suche",
+        description: "Die Postleitzahlen konnten nicht geladen werden.",
+        variant: "destructive",
+      });
+    }
+  }, [senderPlzError, toast]);
+
+  useEffect(() => {
+    if (senderOrtError) {
+      toast({
+        title: "Fehler bei Ort-Suche",
+        description: "Die Orte konnten nicht geladen werden.",
+        variant: "destructive",
+      });
+    }
+  }, [senderOrtError, toast]);
+
+  useEffect(() => {
+    if (senderStreetError) {
+      toast({
+        title: "Fehler bei Straßen-Suche",
+        description: "Die Straßen konnten nicht geladen werden.",
+        variant: "destructive",
+      });
+    }
+  }, [senderStreetError, toast]);
+
+  useEffect(() => {
+    if (receiverPlzError) {
+      toast({
+        title: "Fehler bei PLZ-Suche",
+        description: "Die Postleitzahlen konnten nicht geladen werden.",
+        variant: "destructive",
+      });
+    }
+  }, [receiverPlzError, toast]);
+
+  useEffect(() => {
+    if (receiverOrtError) {
+      toast({
+        title: "Fehler bei Ort-Suche",
+        description: "Die Orte konnten nicht geladen werden.",
+        variant: "destructive",
+      });
+    }
+  }, [receiverOrtError, toast]);
+
+  useEffect(() => {
+    if (receiverStreetError) {
+      toast({
+        title: "Fehler bei Straßen-Suche",
+        description: "Die Straßen konnten nicht geladen werden.",
+        variant: "destructive",
+      });
+    }
+  }, [receiverStreetError, toast]);
 
   const updateSender = (field: string, value: string) => {
     setSender({ ...sender, [field]: value });
@@ -104,6 +226,12 @@ export default function SenderReceiverForm() {
     setSenderOrtSearch("");
   };
 
+  const selectSenderStreet = (street: string) => {
+    setSender({ ...sender, strasse: street });
+    setSenderStreetOpen(false);
+    setSenderStreetSearch("");
+  };
+
   const selectReceiverPlz = (plz: string, ort: string) => {
     setReceiver({ ...receiver, plz, ort });
     setReceiverPlzOpen(false);
@@ -114,6 +242,12 @@ export default function SenderReceiverForm() {
     setReceiver({ ...receiver, plz, ort });
     setReceiverOrtOpen(false);
     setReceiverOrtSearch("");
+  };
+
+  const selectReceiverStreet = (street: string) => {
+    setReceiver({ ...receiver, strasse: street });
+    setReceiverStreetOpen(false);
+    setReceiverStreetSearch("");
   };
 
   return (
@@ -151,14 +285,52 @@ export default function SenderReceiverForm() {
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">
               <Label className="text-xs font-semibold text-primary">Strasse</Label>
-              <Select value={sender.strasse} onValueChange={(v) => updateSender("strasse", v)}>
-                <SelectTrigger disabled={isLocked} className="h-9" data-testid="select-sender-strasse">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Naumburger Strasse">Naumburger Strasse</SelectItem>
-                </SelectContent>
-              </Select>
+              <Popover open={senderStreetOpen} onOpenChange={setSenderStreetOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    disabled={isLocked}
+                    variant="outline"
+                    role="combobox"
+                    className="h-9 w-full justify-between font-normal"
+                    data-testid="button-sender-strasse"
+                  >
+                    {sender.strasse || "Suchen..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0">
+                  <Command shouldFilter={false}>
+                    <CommandInput 
+                      placeholder="Straße eingeben..." 
+                      value={senderStreetSearch}
+                      onValueChange={setSenderStreetSearch}
+                    />
+                    <CommandList>
+                      {senderStreetLoading && (
+                        <div className="flex items-center justify-center p-4">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                      )}
+                      {!senderStreetLoading && senderStreetSearch.length >= 2 && senderStreetResults.length === 0 && (
+                        <CommandEmpty>Keine Straßen gefunden</CommandEmpty>
+                      )}
+                      {!senderStreetLoading && senderStreetResults.length > 0 && (
+                        <CommandGroup>
+                          {senderStreetResults.map((result, idx) => (
+                            <CommandItem
+                              key={`${result.name}-${idx}`}
+                              value={result.name}
+                              onSelect={() => selectSenderStreet(result.name)}
+                            >
+                              {result.name} ({result.locality})
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      )}
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Nr</Label>
@@ -324,14 +496,52 @@ export default function SenderReceiverForm() {
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">
               <Label className="text-xs font-semibold text-primary">Strasse</Label>
-              <Select value={receiver.strasse} onValueChange={(v) => updateReceiver("strasse", v)}>
-                <SelectTrigger disabled={isLocked} className="h-9" data-testid="select-receiver-strasse">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Dr Maruschky Str.">Dr Maruschky Str.</SelectItem>
-                </SelectContent>
-              </Select>
+              <Popover open={receiverStreetOpen} onOpenChange={setReceiverStreetOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    disabled={isLocked}
+                    variant="outline"
+                    role="combobox"
+                    className="h-9 w-full justify-between font-normal"
+                    data-testid="button-receiver-strasse"
+                  >
+                    {receiver.strasse || "Suchen..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0">
+                  <Command shouldFilter={false}>
+                    <CommandInput 
+                      placeholder="Straße eingeben..." 
+                      value={receiverStreetSearch}
+                      onValueChange={setReceiverStreetSearch}
+                    />
+                    <CommandList>
+                      {receiverStreetLoading && (
+                        <div className="flex items-center justify-center p-4">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                      )}
+                      {!receiverStreetLoading && receiverStreetSearch.length >= 2 && receiverStreetResults.length === 0 && (
+                        <CommandEmpty>Keine Straßen gefunden</CommandEmpty>
+                      )}
+                      {!receiverStreetLoading && receiverStreetResults.length > 0 && (
+                        <CommandGroup>
+                          {receiverStreetResults.map((result, idx) => (
+                            <CommandItem
+                              key={`${result.name}-${idx}`}
+                              value={result.name}
+                              onSelect={() => selectReceiverStreet(result.name)}
+                            >
+                              {result.name} ({result.locality})
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      )}
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Nr</Label>

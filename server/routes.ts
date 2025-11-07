@@ -71,6 +71,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/plz/streets", async (req, res) => {
+    try {
+      const { country, name, postalCode, locality } = req.query;
+      
+      if (!country) {
+        return res.status(400).json({ error: "country is required" });
+      }
+
+      const results = await plzApi.searchStreets(
+        country as plzApi.Country,
+        {
+          name: name as string | undefined,
+          postalCode: postalCode as string | undefined,
+          locality: locality as string | undefined,
+        },
+        1,
+        20
+      );
+
+      res.json(results);
+    } catch (error) {
+      console.error("PLZ API error:", error);
+      res.status(500).json({ error: "Street search failed" });
+    }
+  });
+
   // ORS Distance Calculation Route
   app.post("/api/ors/distance", async (req, res) => {
     try {
