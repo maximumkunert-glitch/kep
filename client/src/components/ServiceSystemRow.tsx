@@ -81,34 +81,28 @@ export default function ServiceSystemRow() {
           />
         </div>
 
-        <div className="flex-1">
-          <div className="flex items-center gap-1 mb-1">
-            <Label className="text-xs font-semibold">Abhol.</Label>
-            <Badge className="text-[10px] h-4 px-1">TSZT</Badge>
-            <Badge variant="secondary" className="text-[10px] h-4 px-1">S2</Badge>
-          </div>
-          <div className="flex gap-1 items-center">
-            <Input 
-              value={abholDatum} 
-              onChange={(e) => setAbholDatum(e.target.value)} 
-              className="h-8 text-xs w-20" 
-              data-testid="input-abhol-datum" 
-            />
-            <span className="text-[10px]">von</span>
-            <Input 
-              value={abholVon} 
-              onChange={(e) => setAbholVon(e.target.value)} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-abhol-von" 
-            />
-            <span className="text-[10px]">bis</span>
-            <Input 
-              value={abholBis} 
-              onChange={(e) => setAbholBis(e.target.value)} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-abhol-bis" 
-            />
-          </div>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Abhol.</Label>
+          <Input 
+            value={abholDatum} 
+            onChange={(e) => setAbholDatum(e.target.value)} 
+            className="h-8 text-xs w-20" 
+            data-testid="input-abhol-datum" 
+          />
+          <span className="text-[10px]">von</span>
+          <Input 
+            value={abholVon} 
+            onChange={(e) => setAbholVon(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-abhol-von" 
+          />
+          <span className="text-[10px]">bis</span>
+          <Input 
+            value={abholBis} 
+            onChange={(e) => setAbholBis(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-abhol-bis" 
+          />
         </div>
       </div>
 
@@ -173,30 +167,28 @@ export default function ServiceSystemRow() {
           />
         </div>
 
-        <div className="flex-1">
-          <Label className="text-xs font-semibold">Zustell.</Label>
-          <div className="flex gap-1 items-center">
-            <Input 
-              value={zustellDatum} 
-              onChange={(e) => setZustellDatum(e.target.value)} 
-              className="h-8 text-xs w-20" 
-              data-testid="input-zustell-datum" 
-            />
-            <span className="text-[10px]">von</span>
-            <Input 
-              value={zustellVon} 
-              onChange={(e) => setZustellVon(e.target.value)} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-zustell-von" 
-            />
-            <span className="text-[10px]">bis</span>
-            <Input 
-              value={zustellBis} 
-              onChange={(e) => setZustellBis(e.target.value)} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-zustell-bis" 
-            />
-          </div>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Zustell.</Label>
+          <Input 
+            value={zustellDatum} 
+            onChange={(e) => setZustellDatum(e.target.value)} 
+            className="h-8 text-xs w-20" 
+            data-testid="input-zustell-datum" 
+          />
+          <span className="text-[10px]">von</span>
+          <Input 
+            value={zustellVon} 
+            onChange={(e) => setZustellVon(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-zustell-von" 
+          />
+          <span className="text-[10px]">bis</span>
+          <Input 
+            value={zustellBis} 
+            onChange={(e) => setZustellBis(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-zustell-bis" 
+          />
         </div>
       </div>
     </div>
