@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 interface SenderReceiverData {
+  caller: string;
   firma1: string;
   firma2: string;
   strasse: string;
@@ -26,6 +27,7 @@ const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
 export function OrderProvider({ children }: { children: ReactNode }) {
   const [sender, setSender] = useState<SenderReceiverData>({
+    caller: "",
     firma1: "ZGG",
     firma2: "Zeitzer Guss GmbH",
     strasse: "Naumburger Strasse",
@@ -40,6 +42,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   });
 
   const [receiver, setReceiver] = useState<SenderReceiverData>({
+    caller: "",
     firma1: "SILBITZ GUSS GMBH",
     firma2: "",
     strasse: "Dr Maruschky Str.",

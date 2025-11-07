@@ -2,11 +2,32 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, Check, ChevronsUpDown } from "lucide-react";
 import { useOrderContext } from "@/contexts/OrderContext";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+// Sample German cities with PLZ for autocomplete
+const germanCities = [
+  { plz: "06712", ort: "Zeitz" },
+  { plz: "07613", ort: "Silbitz" },
+  { plz: "10115", ort: "Berlin" },
+  { plz: "20095", ort: "Hamburg" },
+  { plz: "80331", ort: "München" },
+  { plz: "50667", ort: "Köln" },
+  { plz: "60311", ort: "Frankfurt am Main" },
+  { plz: "70173", ort: "Stuttgart" },
+  { plz: "40210", ort: "Düsseldorf" },
+  { plz: "04103", ort: "Leipzig" },
+  { plz: "01067", ort: "Dresden" },
+];
 
 export default function SenderReceiverForm() {
   const { sender, receiver, setSender, setReceiver } = useOrderContext();
+  const [senderPlzOpen, setSenderPlzOpen] = useState(false);
+  const [receiverPlzOpen, setReceiverPlzOpen] = useState(false);
   
   const updateSender = (field: string, value: string) => {
     setSender({ ...sender, [field]: value });
@@ -14,6 +35,16 @@ export default function SenderReceiverForm() {
 
   const updateReceiver = (field: string, value: string) => {
     setReceiver({ ...receiver, [field]: value });
+  };
+
+  const selectCity = (isReceiver: boolean, plz: string, ort: string) => {
+    if (isReceiver) {
+      setReceiver({ ...receiver, plz, ort });
+      setReceiverPlzOpen(false);
+    } else {
+      setSender({ ...sender, plz, ort });
+      setSenderPlzOpen(false);
+    }
   };
 
   return (
@@ -65,7 +96,7 @@ export default function SenderReceiverForm() {
               <Input value={sender.nr} onChange={(e) => updateSender("nr", e.target.value)} className="h-9" data-testid="input-sender-nr" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">Land</Label>
               <Select value={sender.land} onValueChange={(v) => updateSender("land", v)}>
@@ -81,14 +112,43 @@ export default function SenderReceiverForm() {
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">PLZ</Label>
-              <Select value={sender.plz} onValueChange={(v) => updateSender("plz", v)}>
-                <SelectTrigger className="h-9" data-testid="select-sender-plz">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="06712">06712 Zeitz</SelectItem>
-                </SelectContent>
-              </Select>
+              <Popover open={senderPlzOpen} onOpenChange={setSenderPlzOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="h-9 w-full justify-between font-normal"
+                    data-testid="button-sender-plz"
+                  >
+                    {sender.plz || "Suchen..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="PLZ/Ort suchen..." />
+                    <CommandList>
+                      <CommandEmpty>Keine Ergebnisse</CommandEmpty>
+                      <CommandGroup>
+                        {germanCities.map((city) => (
+                          <CommandItem
+                            key={city.plz}
+                            value={`${city.plz} ${city.ort}`}
+                            onSelect={() => selectCity(false, city.plz, city.ort)}
+                          >
+                            <Check className={cn("mr-2 h-4 w-4", sender.plz === city.plz ? "opacity-100" : "opacity-0")} />
+                            {city.plz} {city.ort}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div>
+              <Label className="text-xs font-semibold text-primary">Ort</Label>
+              <Input value={sender.ort} onChange={(e) => updateSender("ort", e.target.value)} className="h-9" data-testid="input-sender-ort" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -146,7 +206,7 @@ export default function SenderReceiverForm() {
               <Input value={receiver.nr} onChange={(e) => updateReceiver("nr", e.target.value)} className="h-9" data-testid="input-receiver-nr" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">Land</Label>
               <Select value={receiver.land} onValueChange={(v) => updateReceiver("land", v)}>
@@ -162,14 +222,43 @@ export default function SenderReceiverForm() {
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">PLZ</Label>
-              <Select value={receiver.plz} onValueChange={(v) => updateReceiver("plz", v)}>
-                <SelectTrigger className="h-9" data-testid="select-receiver-plz">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="07613">07613 SILBITZ</SelectItem>
-                </SelectContent>
-              </Select>
+              <Popover open={receiverPlzOpen} onOpenChange={setReceiverPlzOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="h-9 w-full justify-between font-normal"
+                    data-testid="button-receiver-plz"
+                  >
+                    {receiver.plz || "Suchen..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="PLZ/Ort suchen..." />
+                    <CommandList>
+                      <CommandEmpty>Keine Ergebnisse</CommandEmpty>
+                      <CommandGroup>
+                        {germanCities.map((city) => (
+                          <CommandItem
+                            key={city.plz}
+                            value={`${city.plz} ${city.ort}`}
+                            onSelect={() => selectCity(true, city.plz, city.ort)}
+                          >
+                            <Check className={cn("mr-2 h-4 w-4", receiver.plz === city.plz ? "opacity-100" : "opacity-0")} />
+                            {city.plz} {city.ort}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div>
+              <Label className="text-xs font-semibold text-primary">Ort</Label>
+              <Input value={receiver.ort} onChange={(e) => updateReceiver("ort", e.target.value)} className="h-9" data-testid="input-receiver-ort" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
