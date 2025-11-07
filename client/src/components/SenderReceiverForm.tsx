@@ -69,15 +69,6 @@ export default function SenderReceiverForm() {
       <div className="space-y-3 p-4 rounded-lg border bg-background/50">
         <div className="flex items-center gap-2 mb-2">
           <h3 className="text-sm font-bold text-primary">Absender</h3>
-          <Select value={sender.sta} onValueChange={(v) => updateSender("sta", v)}>
-            <SelectTrigger className="h-8 w-24" data-testid="select-sender-sta">
-              <SelectValue placeholder="Sta:" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="depot1">Depot 1</SelectItem>
-              <SelectItem value="depot2">Depot 2</SelectItem>
-            </SelectContent>
-          </Select>
           <div className="flex items-center gap-1 flex-1">
             <Label className="text-xs font-semibold text-primary">Anrufer</Label>
             <Select value={sender.caller} onValueChange={(v) => updateSender("caller", v)}>
@@ -174,15 +165,6 @@ export default function SenderReceiverForm() {
       <div className="space-y-3 p-4 rounded-lg border bg-background/50">
         <div className="flex items-center gap-2 mb-2">
           <h3 className="text-sm font-bold text-primary">Empfänger</h3>
-          <Select value={receiver.sta} onValueChange={(v) => updateReceiver("sta", v)}>
-            <SelectTrigger className="h-8 w-24" data-testid="select-receiver-sta">
-              <SelectValue placeholder="Sta:" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="depot1">Depot 1</SelectItem>
-              <SelectItem value="depot2">Depot 2</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
 
         <div className="space-y-2">
