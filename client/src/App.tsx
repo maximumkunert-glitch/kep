@@ -5,13 +5,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { OrderProvider } from "@/contexts/OrderContext";
 import Dashboard from "@/pages/Dashboard";
+import Pricing from "@/pages/Pricing";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
-      <Route path="/pricing" component={() => <div className="p-8">Preisberechnung Modul kommt hier...</div>} />
+      <Route path="/pricing" component={Pricing} />
       <Route path="/direct" component={() => <div className="p-8">Direktfahrten Modul kommt hier...</div>} />
       <Route path="/routes" component={() => <div className="p-8">Routen-Optimierer Modul kommt hier...</div>} />
       <Route path="/map" component={() => <div className="p-8">Live-Karte Modul kommt hier...</div>} />

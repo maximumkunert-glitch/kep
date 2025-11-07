@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import * as plzApi from "./services/plzApi";
+import { insertTariffSchema, updateTariffSchema } from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // PLZ API Routes - Postal code and locality search for DE/AT/CH
@@ -154,6 +156,152 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("ORS distance calculation error:", error);
       res.status(500).json({ error: "Distance calculation failed" });
+    }
+  });
+
+  // Tariff CRUD Routes
+  app.get("/api/tariffs", async (req, res) => {
+    try {
+      const tariffs = await storage.getTariffs();
+      res.json(tariffs);
+    } catch (error) {
+      console.error("Get tariffs error:", error);
+      res.status(500).json({ error: "Failed to get tariffs" });
+    }
+  });
+
+  app.get("/api/tariffs/:id", async (req, res) => {
+    try {
+      const tariff = await storage.getTariffById(req.params.id);
+      if (!tariff) {
+        return res.status(404).json({ error: "Tariff not found" });
+      }
+      res.json(tariff);
+    } catch (error) {
+      console.error("Get tariff error:", error);
+      res.status(500).json({ error: "Failed to get tariff" });
+    }
+  });
+
+  app.post("/api/tariffs", async (req, res) => {
+    try {
+      const validatedData = insertTariffSchema.parse(req.body);
+      const tariff = await storage.createTariff(validatedData);
+      res.status(201).json(tariff);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Create tariff error:", error);
+      res.status(500).json({ error: "Failed to create tariff" });
+    }
+  });
+
+  app.patch("/api/tariffs/:id", async (req, res) => {
+    try {
+      const validatedData = updateTariffSchema.parse(req.body);
+      const tariff = await storage.updateTariff(req.params.id, validatedData);
+      if (!tariff) {
+        return res.status(404).json({ error: "Tariff not found" });
+      }
+      res.json(tariff);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Update tariff error:", error);
+      res.status(500).json({ error: "Failed to update tariff" });
+    }
+  });
+
+  app.delete("/api/tariffs/:id", async (req, res) => {
+    try {
+      await storage.deleteTariff(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete tariff error:", error);
+      res.status(500).json({ error: "Failed to delete tariff" });
+    }
+  });
+
+  // Price Calculation Route
+  app.post("/api/calculate-price", async (req, res) => {
+    try {
+      const { tariffId, distance, weight, pieces } = req.body;
+
+      if (!tariffId) {
+        return res.status(400).json({ error: "tariffId is required" });
+      }
+
+      const tariff = await storage.getTariffById(tariffId);
+      if (!tariff) {
+        return res.status(404).json({ error: "Tariff not found" });
+      }
+
+      if (!tariff.active) {
+        return res.status(400).json({ error: "Tariff is not active" });
+      }
+
+      const basePrice = parseFloat(tariff.basePrice);
+      let calculatedPrice = basePrice;
+      let variableCost = 0;
+
+      switch (tariff.type) {
+        case "km":
+          if (!distance) {
+            return res.status(400).json({ error: "distance is required for km-based tariffs" });
+          }
+          if (!tariff.pricePerKm) {
+            return res.status(400).json({ error: "Tariff has no pricePerKm configured" });
+          }
+          variableCost = distance * parseFloat(tariff.pricePerKm);
+          calculatedPrice = basePrice + variableCost;
+          break;
+        
+        case "weight":
+          if (!weight) {
+            return res.status(400).json({ error: "weight is required for weight-based tariffs" });
+          }
+          if (!tariff.pricePerKg) {
+            return res.status(400).json({ error: "Tariff has no pricePerKg configured" });
+          }
+          variableCost = weight * parseFloat(tariff.pricePerKg);
+          calculatedPrice = basePrice + variableCost;
+          break;
+        
+        case "zone":
+          calculatedPrice = basePrice;
+          break;
+        
+        case "fixed":
+          calculatedPrice = basePrice;
+          break;
+        
+        default:
+          return res.status(400).json({ error: "Invalid tariff type" });
+      }
+
+      const roundedPrice = Math.round(calculatedPrice * 100) / 100;
+      const vat = Math.round(roundedPrice * 19) / 100;
+      const total = Math.round((roundedPrice + vat) * 100) / 100;
+
+      res.json({
+        tariff: tariff.name,
+        basePrice,
+        variableCost,
+        calculatedPrice: roundedPrice,
+        vat,
+        total,
+        breakdown: {
+          distance: distance || null,
+          weight: weight || null,
+          pieces: pieces || null,
+          type: tariff.type
+        }
+      });
+    } catch (error) {
+      console.error("Calculate price error:", error);
+      res.status(500).json({ error: "Failed to calculate price" });
     }
   });
 

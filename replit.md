@@ -70,6 +70,11 @@ Preferred communication style: Simple, everyday language.
 - Support for order status workflow (Neu → Bearbeitet → Klärung → Abgeschlossen)
 - Separate fields for contact information (mobile, phone, email, fax)
 - Service metadata fields for logistics operations
+- Tariffs table with pricing models (km-based, weight-based, zone-based, fixed-price)
+  - Enforced type validation via Zod enum
+  - Required fields validated per tariff type (pricePerKm for km, pricePerKg for weight)
+  - JSON fields for zones and surcharges configuration
+  - Active/inactive status for tariff management
 
 ### External Dependencies
 
