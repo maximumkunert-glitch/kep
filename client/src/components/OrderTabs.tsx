@@ -38,7 +38,7 @@ export default function OrderTabs() {
             <div className="space-y-3 p-4 rounded-lg border bg-background/50">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-sm font-bold">Verkaufspreis</h4>
-                <Badge variant="outline" className="bg-primary/10 text-primary">
+                <Badge variant="outline" className="bg-primary/10 text-primary text-base font-bold px-3 py-1">
                   {verkaufsGesamt} €
                 </Badge>
               </div>
@@ -49,7 +49,7 @@ export default function OrderTabs() {
                   <Input
                     value={verkaufspreis}
                     onChange={(e) => setVerkaufspreis(e.target.value)}
-                    className="h-9 font-mono text-right"
+                    className="h-9 font-mono text-right text-base font-semibold"
                     data-testid="input-verkaufspreis"
                   />
                 </div>
@@ -84,17 +84,17 @@ export default function OrderTabs() {
                 <Input
                   value={verkaufsBetrag}
                   onChange={(e) => setVerkaufsBetrag(e.target.value)}
-                  className="h-9 font-mono text-right"
+                  className="h-9 font-mono text-right text-base font-semibold"
                   data-testid="input-verkaufs-betrag"
                 />
               </div>
 
               <div>
-                <Label className="text-xs">Gesamtpreis</Label>
+                <Label className="text-xs font-semibold">Gesamtpreis</Label>
                 <Input
                   value={verkaufsGesamt}
                   onChange={() => {}}
-                  className="h-9 font-mono text-right bg-primary/5"
+                  className="h-9 font-mono text-right text-base font-bold bg-primary/5"
                   readOnly
                   data-testid="text-verkaufs-gesamt"
                 />
@@ -105,7 +105,7 @@ export default function OrderTabs() {
                 <Input
                   value={verkaufsMwst}
                   onChange={(e) => setVerkaufsMwst(e.target.value)}
-                  className="h-9 font-mono text-right"
+                  className="h-9 font-mono text-right text-base font-semibold"
                   data-testid="input-verkaufs-mwst"
                 />
               </div>
@@ -115,7 +115,7 @@ export default function OrderTabs() {
                 <Input
                   value={verkaufsEnd}
                   onChange={() => {}}
-                  className="h-9 font-mono text-right bg-primary/10 font-bold"
+                  className="h-10 font-mono text-right text-lg font-bold bg-primary/10"
                   readOnly
                   data-testid="text-verkaufs-end"
                 />
@@ -126,7 +126,7 @@ export default function OrderTabs() {
             <div className="space-y-3 p-4 rounded-lg border bg-background/50">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-sm font-bold">Kurierkosten</h4>
-                <Badge variant="outline" className="bg-chart-2/10 text-chart-2">
+                <Badge variant="outline" className="bg-chart-2/10 text-chart-2 text-base font-bold px-3 py-1">
                   {kurierKosten} €
                 </Badge>
               </div>
@@ -137,7 +137,7 @@ export default function OrderTabs() {
                   <Input
                     value={kurierKosten}
                     onChange={(e) => setKurierKosten(e.target.value)}
-                    className="h-9 font-mono text-right"
+                    className="h-9 font-mono text-right text-base font-semibold"
                     data-testid="input-kurier-kosten"
                   />
                 </div>
@@ -166,17 +166,17 @@ export default function OrderTabs() {
                 <Label className="text-xs">Betrag</Label>
                 <Input
                   defaultValue="0.00"
-                  className="h-9 font-mono text-right"
+                  className="h-9 font-mono text-right text-base font-semibold"
                   data-testid="input-kurier-betrag"
                 />
               </div>
 
               <div>
-                <Label className="text-xs">Gesamtpreis</Label>
+                <Label className="text-xs font-semibold">Gesamtpreis</Label>
                 <Input
                   value="0.00"
                   readOnly
-                  className="h-9 font-mono text-right bg-chart-2/5"
+                  className="h-9 font-mono text-right text-base font-bold bg-chart-2/5"
                   data-testid="text-kurier-gesamt"
                 />
               </div>
@@ -185,7 +185,7 @@ export default function OrderTabs() {
                 <Label className="text-xs">MwSt</Label>
                 <Input
                   defaultValue="0.00"
-                  className="h-9 font-mono text-right"
+                  className="h-9 font-mono text-right text-base font-semibold"
                   data-testid="input-kurier-mwst"
                 />
               </div>
@@ -195,7 +195,7 @@ export default function OrderTabs() {
                 <Input
                   value="0.00"
                   readOnly
-                  className="h-9 font-mono text-right bg-chart-2/10 font-bold"
+                  className="h-10 font-mono text-right text-lg font-bold bg-chart-2/10"
                   data-testid="text-kurier-end"
                 />
               </div>
