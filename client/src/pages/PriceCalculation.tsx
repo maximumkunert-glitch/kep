@@ -110,10 +110,12 @@ export default function PriceCalculation() {
         notStack: false,
       },
     ]);
+    calculateMutation.reset();
   };
 
   const removePackage = (id: string) => {
     setPackages(packages.filter((p) => p.id !== id));
+    calculateMutation.reset();
   };
 
   const updatePackage = (id: string, updates: Partial<PackageRow>) => {
