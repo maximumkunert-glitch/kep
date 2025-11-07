@@ -18,7 +18,7 @@ export default function OrderTabs() {
   const [kurierKosten, setKurierKosten] = useState("0.00");
   const [kurierCheck, setKurierCheck] = useState(false);
   const [checkOption, setCheckOption] = useState("nein");
-  const [isCheckMode, setIsCheckMode] = useState(false);
+  const [checkBoxValue, setCheckBoxValue] = useState(false);
 
   return (
     <div className="h-full border rounded-lg bg-card overflow-hidden flex flex-col">
@@ -201,61 +201,46 @@ export default function OrderTabs() {
               </div>
 
               <div className="flex items-center gap-4 pt-2 border-t">
-                {isCheckMode ? (
-                  <div className="flex items-center gap-3">
-                    <Label className="text-xs font-semibold">KurierKosten:</Label>
-                    <Badge 
-                      variant={kurierCheck ? "destructive" : "outline"}
-                      className={kurierCheck ? "bg-red-600 text-white font-bold" : ""}
-                      data-testid="badge-kurier-status"
-                    >
-                      {kurierCheck ? "JA" : "NEIN"}
-                    </Badge>
-                  </div>
-                ) : (
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="kurier-kosten"
-                      checked={kurierCheck}
-                      onCheckedChange={(checked) => setKurierCheck(checked === true)}
-                      data-testid="checkbox-kurier-kosten"
-                    />
-                    <Label htmlFor="kurier-kosten" className="text-xs cursor-pointer">
-                      KurierKosten
-                    </Label>
-                  </div>
-                )}
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="kurier-kosten"
+                    checked={kurierCheck}
+                    onCheckedChange={(checked) => setKurierCheck(checked === true)}
+                    data-testid="checkbox-kurier-kosten"
+                  />
+                  <Label htmlFor="kurier-kosten" className="text-xs cursor-pointer">
+                    KurierKosten
+                  </Label>
+                </div>
               </div>
 
-              {!isCheckMode ? (
-                <RadioGroup value={checkOption} onValueChange={(value) => {
-                  setCheckOption(value);
-                  if (value === "check") {
-                    setIsCheckMode(true);
-                    setCheckOption("nein");
-                  }
-                }} className="flex gap-4">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="check" id="check" data-testid="radio-check" />
-                    <Label htmlFor="check" className="text-xs cursor-pointer">Check</Label>
+              <RadioGroup value={checkOption} onValueChange={setCheckOption} className="flex gap-4 items-center">
+                {checkOption === "check" && (
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="check-box"
+                      checked={checkBoxValue}
+                      onCheckedChange={(checked) => setCheckBoxValue(checked === true)}
+                      data-testid="checkbox-check"
+                    />
+                    <Badge 
+                      variant={checkBoxValue ? "destructive" : "outline"}
+                      className={checkBoxValue ? "bg-red-600 text-white font-bold" : ""}
+                      data-testid="badge-check-status"
+                    >
+                      {checkBoxValue ? "JA" : "NEIN"}
+                    </Badge>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="nein" id="nein" data-testid="radio-nein" />
-                    <Label htmlFor="nein" className="text-xs cursor-pointer">Nein</Label>
-                  </div>
-                </RadioGroup>
-              ) : (
-                <RadioGroup value={checkOption} onValueChange={setCheckOption} className="flex gap-4">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="nein" id="nein-check" data-testid="radio-nein-check" />
-                    <Label htmlFor="nein-check" className="text-xs cursor-pointer">Nein</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="ja" id="ja" data-testid="radio-ja" />
-                    <Label htmlFor="ja" className="text-xs cursor-pointer">Ja</Label>
-                  </div>
-                </RadioGroup>
-              )}
+                )}
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="check" id="check" data-testid="radio-check" />
+                  <Label htmlFor="check" className="text-xs cursor-pointer">Check</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="nein" id="nein" data-testid="radio-nein" />
+                  <Label htmlFor="nein" className="text-xs cursor-pointer">Nein</Label>
+                </div>
+              </RadioGroup>
             </div>
           </div>
         </TabsContent>
