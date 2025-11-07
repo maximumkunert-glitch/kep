@@ -6,7 +6,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Plus, ChevronsUpDown, Loader2 } from "lucide-react";
 import { useOrderContext } from "@/contexts/OrderContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -49,27 +49,37 @@ export default function SenderReceiverForm() {
   const [receiverOrtDebounced, setReceiverOrtDebounced] = useState("");
   const [receiverStreetDebounced, setReceiverStreetDebounced] = useState("");
 
+  // Track previous country values to detect changes
+  const prevSenderLand = useRef(sender.land);
+  const prevReceiverLand = useRef(receiver.land);
+
   // Clear search inputs AND address fields when country changes
   useEffect(() => {
-    setSenderPlzSearch("");
-    setSenderOrtSearch("");
-    setSenderStreetSearch("");
-    setSenderPlzDebounced("");
-    setSenderOrtDebounced("");
-    setSenderStreetDebounced("");
-    // Also clear the persisted fields to avoid stale cross-country data
-    setSender({ ...sender, plz: "", ort: "", strasse: "" });
+    if (prevSenderLand.current !== sender.land) {
+      setSenderPlzSearch("");
+      setSenderOrtSearch("");
+      setSenderStreetSearch("");
+      setSenderPlzDebounced("");
+      setSenderOrtDebounced("");
+      setSenderStreetDebounced("");
+      // Also clear the persisted fields to avoid stale cross-country data
+      setSender({ ...sender, plz: "", ort: "", strasse: "" });
+      prevSenderLand.current = sender.land;
+    }
   }, [sender.land]);
 
   useEffect(() => {
-    setReceiverPlzSearch("");
-    setReceiverOrtSearch("");
-    setReceiverStreetSearch("");
-    setReceiverPlzDebounced("");
-    setReceiverOrtDebounced("");
-    setReceiverStreetDebounced("");
-    // Also clear the persisted fields to avoid stale cross-country data
-    setReceiver({ ...receiver, plz: "", ort: "", strasse: "" });
+    if (prevReceiverLand.current !== receiver.land) {
+      setReceiverPlzSearch("");
+      setReceiverOrtSearch("");
+      setReceiverStreetSearch("");
+      setReceiverPlzDebounced("");
+      setReceiverOrtDebounced("");
+      setReceiverStreetDebounced("");
+      // Also clear the persisted fields to avoid stale cross-country data
+      setReceiver({ ...receiver, plz: "", ort: "", strasse: "" });
+      prevReceiverLand.current = receiver.land;
+    }
   }, [receiver.land]);
 
   // Debounce logic
@@ -226,8 +236,8 @@ export default function SenderReceiverForm() {
     setSenderOrtSearch("");
   };
 
-  const selectSenderStreet = (street: string) => {
-    setSender({ ...sender, strasse: street });
+  const selectSenderStreet = (street: string, plz: string, ort: string) => {
+    setSender({ ...sender, strasse: street, plz, ort });
     setSenderStreetOpen(false);
     setSenderStreetSearch("");
   };
@@ -244,8 +254,8 @@ export default function SenderReceiverForm() {
     setReceiverOrtSearch("");
   };
 
-  const selectReceiverStreet = (street: string) => {
-    setReceiver({ ...receiver, strasse: street });
+  const selectReceiverStreet = (street: string, plz: string, ort: string) => {
+    setReceiver({ ...receiver, strasse: street, plz, ort });
     setReceiverStreetOpen(false);
     setReceiverStreetSearch("");
   };
@@ -320,7 +330,7 @@ export default function SenderReceiverForm() {
                             <CommandItem
                               key={`${result.name}-${idx}`}
                               value={result.name}
-                              onSelect={() => selectSenderStreet(result.name)}
+                              onSelect={() => selectSenderStreet(result.name, result.postalCode, result.locality)}
                             >
                               {result.name} ({result.locality})
                             </CommandItem>
@@ -531,7 +541,7 @@ export default function SenderReceiverForm() {
                             <CommandItem
                               key={`${result.name}-${idx}`}
                               value={result.name}
-                              onSelect={() => selectReceiverStreet(result.name)}
+                              onSelect={() => selectReceiverStreet(result.name, result.postalCode, result.locality)}
                             >
                               {result.name} ({result.locality})
                             </CommandItem>
