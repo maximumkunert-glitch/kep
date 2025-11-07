@@ -39,30 +39,34 @@ export default function ServiceSystemRow() {
 
   return (
     <div className="p-4 border-b bg-card">
-      <div className="grid gap-x-2 gap-y-2 items-center" style={{ gridTemplateColumns: 'auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto' }}>
-        {/* Zeile 1 */}
-        <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
-        <Select value={service} onValueChange={setService}>
-          <SelectTrigger className="h-8 w-28" data-testid="select-service">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="sonstige">Direkt</SelectItem>
-            <SelectItem value="express">Express</SelectItem>
-            <SelectItem value="overnight">Overnight</SelectItem>
-          </SelectContent>
-        </Select>
-        <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
-        <Select value={fahrzeug} onValueChange={setFahrzeug}>
-          <SelectTrigger className="h-8 w-28" data-testid="select-fahrzeug">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="bus-kast">Caddy</SelectItem>
-            <SelectItem value="pkw">PKW</SelectItem>
-            <SelectItem value="transporter">Transporter</SelectItem>
-          </SelectContent>
-        </Select>
+      <div className="grid gap-x-2 gap-y-2 items-center" style={{ gridTemplateColumns: 'auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto' }}>
+        {/* Zeile 1: Service+Dropdown, Fahrzeug+Dropdown, Km+Input+Button, Stück+Input, Abhol.+Datum+von+Zeit+bis+Zeit, System-Label */}
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
+          <Select value={service} onValueChange={setService}>
+            <SelectTrigger className="h-8 w-28" data-testid="select-service">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="sonstige">Direkt</SelectItem>
+              <SelectItem value="express">Express</SelectItem>
+              <SelectItem value="overnight">Overnight</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
+          <Select value={fahrzeug} onValueChange={setFahrzeug}>
+            <SelectTrigger className="h-8 w-28" data-testid="select-fahrzeug">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="bus-kast">Caddy</SelectItem>
+              <SelectItem value="pkw">PKW</SelectItem>
+              <SelectItem value="transporter">Transporter</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
         <Input
           value={km}
@@ -101,9 +105,9 @@ export default function ServiceSystemRow() {
           className="h-8 text-xs w-16" 
           data-testid="input-abhol-bis" 
         />
-
-        {/* Zeile 2 */}
         <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
+
+        {/* Zeile 2: System-Dropdown, Produkt+Dropdown, DokuV+Button, Kurier+Dropdown, Gew+Input, Zustell.+Datum+von+Zeit+bis+Zeit */}
         <Select value={system} onValueChange={setSystem}>
           <SelectTrigger className="h-8 w-28" data-testid="select-system">
             <SelectValue />
@@ -113,16 +117,18 @@ export default function ServiceSystemRow() {
             <SelectItem value="EXTERN">EXTERN</SelectItem>
           </SelectContent>
         </Select>
-        <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
-        <Select value={produkt} onValueChange={setProdukt}>
-          <SelectTrigger className="h-8 w-28" data-testid="select-produkt">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="gusproben">Sofa Bus</SelectItem>
-            <SelectItem value="standard">Standard</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
+          <Select value={produkt} onValueChange={setProdukt}>
+            <SelectTrigger className="h-8 w-28" data-testid="select-produkt">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="gusproben">Sofa Bus</SelectItem>
+              <SelectItem value="standard">Standard</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
         <Dialog open={dokuVOpen} onOpenChange={setDokuVOpen}>
           <DialogTrigger asChild>
@@ -209,16 +215,18 @@ export default function ServiceSystemRow() {
             </div>
           </DialogContent>
         </Dialog>
-        <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
-        <Select value={kurier} onValueChange={setKurier}>
-          <SelectTrigger className="h-8 w-16" data-testid="select-kurier">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="43">43</SelectItem>
-            <SelectItem value="42">42</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
+          <Select value={kurier} onValueChange={setKurier}>
+            <SelectTrigger className="h-8 w-16" data-testid="select-kurier">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="43">43</SelectItem>
+              <SelectItem value="42">42</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
         <Input
           value={gewicht}
