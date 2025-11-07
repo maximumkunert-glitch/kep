@@ -1,8 +1,9 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calculator } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Calculator } from "lucide-react";
 import { useState } from "react";
 
 export default function ServiceSystemRow() {
@@ -24,13 +25,13 @@ export default function ServiceSystemRow() {
   const [gewicht, setGewicht] = useState("250");
 
   return (
-    <div className="p-4 border-b bg-card space-y-3">
+    <div className="p-4 border-b bg-card space-y-2">
       {/* Service-Zeile */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
-        <div className="md:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-end">
+        <div className="lg:col-span-2">
           <Label className="text-xs font-semibold">Service</Label>
           <Select value={service} onValueChange={setService}>
-            <SelectTrigger className="h-9" data-testid="select-service">
+            <SelectTrigger className="h-8" data-testid="select-service">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -41,10 +42,10 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div className="md:col-span-2">
+        <div className="lg:col-span-2">
           <Label className="text-xs font-semibold">Fahrzeug</Label>
           <Select value={fahrzeug} onValueChange={setFahrzeug}>
-            <SelectTrigger className="h-9" data-testid="select-fahrzeug">
+            <SelectTrigger className="h-8" data-testid="select-fahrzeug">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -55,59 +56,69 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div>
+        <div className="lg:col-span-1">
           <Label className="text-xs font-semibold">Km</Label>
           <div className="flex gap-1">
             <Input
               value={km}
               onChange={(e) => setKm(e.target.value)}
-              className="h-9 font-mono"
+              className="h-8 font-mono flex-1"
               data-testid="input-km"
             />
-            <Button variant="ghost" size="icon" className="h-9 w-9" data-testid="button-calc-km">
-              <Calculator className="h-4 w-4" />
+            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
+              <Calculator className="h-3 w-3" />
             </Button>
           </div>
         </div>
 
-        <div>
+        <div className="lg:col-span-1">
           <Label className="text-xs font-semibold">Stück</Label>
           <Input
             value={stueck}
             onChange={(e) => setStueck(e.target.value)}
-            className="h-9 font-mono"
+            className="h-8 font-mono text-center"
             data-testid="input-stueck"
           />
         </div>
 
-        <div className="md:col-span-3">
+        <div className="lg:col-span-3">
           <Label className="text-xs font-semibold">Abhol.</Label>
-          <div className="grid grid-cols-3 gap-1">
-            <Input value={abholDatum} onChange={(e) => setAbholDatum(e.target.value)} className="h-9 text-xs" data-testid="input-abhol-datum" />
-            <Input value={abholVon} onChange={(e) => setAbholVon(e.target.value)} className="h-9 text-xs" data-testid="input-abhol-von" />
-            <Input value={abholBis} onChange={(e) => setAbholBis(e.target.value)} className="h-9 text-xs" data-testid="input-abhol-bis" />
+          <div className="grid grid-cols-4 gap-1">
+            <Input value={abholDatum} onChange={(e) => setAbholDatum(e.target.value)} className="h-8 text-xs" data-testid="input-abhol-datum" />
+            <span className="text-[10px] flex items-center justify-center">von</span>
+            <Input value={abholVon} onChange={(e) => setAbholVon(e.target.value)} className="h-8 text-xs" data-testid="input-abhol-von" />
+            <div className="flex items-center gap-1">
+              <span className="text-[10px]">bis</span>
+              <Input value={abholBis} onChange={(e) => setAbholBis(e.target.value)} className="h-8 text-xs flex-1" data-testid="input-abhol-bis" />
+            </div>
           </div>
         </div>
 
-        <div className="md:col-span-3">
-          <Label className="text-xs font-semibold flex items-center gap-1">
-            von <span className="text-[10px] bg-primary text-primary-foreground px-1 rounded">TSZT</span>
-            <span className="text-[10px] bg-secondary text-secondary-foreground px-1 rounded">S2</span> bis
-          </Label>
-          <div className="grid grid-cols-3 gap-1">
-            <Input value={zustellDatum} onChange={(e) => setZustellDatum(e.target.value)} className="h-9 text-xs" data-testid="input-zustell-datum" />
-            <Input value={zustellVon} onChange={(e) => setZustellVon(e.target.value)} className="h-9 text-xs" data-testid="input-zustell-von" />
-            <Input value={zustellBis} onChange={(e) => setZustellBis(e.target.value)} className="h-9 text-xs" data-testid="input-zustell-bis" />
+        <div className="lg:col-span-3">
+          <div className="flex items-center gap-1 mb-1">
+            <span className="text-[10px]">von</span>
+            <Badge className="text-[10px] h-4 px-1">TSZT</Badge>
+            <Badge variant="secondary" className="text-[10px] h-4 px-1">S2</Badge>
+            <span className="text-[10px]">bis</span>
+          </div>
+          <div className="grid grid-cols-4 gap-1">
+            <Input value={zustellDatum} onChange={(e) => setZustellDatum(e.target.value)} className="h-8 text-xs" data-testid="input-zustell-datum" />
+            <span className="text-[10px] flex items-center justify-center">von</span>
+            <Input value={zustellVon} onChange={(e) => setZustellVon(e.target.value)} className="h-8 text-xs" data-testid="input-zustell-von" />
+            <div className="flex items-center gap-1">
+              <span className="text-[10px]">bis</span>
+              <Input value={zustellBis} onChange={(e) => setZustellBis(e.target.value)} className="h-8 text-xs flex-1" data-testid="input-zustell-bis" />
+            </div>
           </div>
         </div>
       </div>
 
       {/* System-Zeile */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
-        <div className="md:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-end">
+        <div className="lg:col-span-2">
           <Label className="text-xs font-semibold">System</Label>
           <Select value={system} onValueChange={setSystem}>
-            <SelectTrigger className="h-9" data-testid="select-system">
+            <SelectTrigger className="h-8" data-testid="select-system">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -117,10 +128,10 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div className="md:col-span-2">
+        <div className="lg:col-span-2">
           <Label className="text-xs font-semibold">Produkt</Label>
           <Select value={produkt} onValueChange={setProdukt}>
-            <SelectTrigger className="h-9" data-testid="select-produkt">
+            <SelectTrigger className="h-8" data-testid="select-produkt">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -130,20 +141,20 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div>
+        <div className="lg:col-span-1">
           <Label className="text-xs font-semibold">DokuV</Label>
           <Input
             value={dokuv}
             onChange={(e) => setDokuv(e.target.value)}
-            className="h-9"
+            className="h-8"
             data-testid="input-dokuv"
           />
         </div>
 
-        <div>
+        <div className="lg:col-span-1">
           <Label className="text-xs font-semibold">Kurier</Label>
           <Select value={kurier} onValueChange={setKurier}>
-            <SelectTrigger className="h-9" data-testid="select-kurier">
+            <SelectTrigger className="h-8" data-testid="select-kurier">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -153,30 +164,34 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div>
+        <div className="lg:col-span-1">
           <Label className="text-xs font-semibold">Gew</Label>
           <Input
             value={gewicht}
             onChange={(e) => setGewicht(e.target.value)}
-            className="h-9 font-mono"
+            className="h-8 font-mono text-right"
             data-testid="input-gewicht"
           />
         </div>
 
-        <div className="md:col-span-3">
+        <div className="lg:col-span-3">
           <Label className="text-xs font-semibold">Zustell.</Label>
-          <div className="grid grid-cols-3 gap-1">
-            <Input value="30.10.25" className="h-9 text-xs" data-testid="input-zustell-datum-2" />
-            <Input value="09:00" className="h-9 text-xs" data-testid="input-zustell-von-2" />
-            <Input value="12:00" className="h-9 text-xs" data-testid="input-zustell-bis-2" />
+          <div className="grid grid-cols-4 gap-1">
+            <Input value="30.10.25" onChange={() => {}} className="h-8 text-xs" data-testid="input-zustell-datum-2" />
+            <span className="text-[10px] flex items-center justify-center">von</span>
+            <Input value="09:00" onChange={() => {}} className="h-8 text-xs" data-testid="input-zustell-von-2" />
+            <div className="flex items-center gap-1">
+              <span className="text-[10px]">bis</span>
+              <Input value="12:00" onChange={() => {}} className="h-8 text-xs flex-1" data-testid="input-zustell-bis-2" />
+            </div>
           </div>
         </div>
 
-        <div className="md:col-span-3 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">von</span>
-          <Input value="07:00" className="h-9 text-xs flex-1" data-testid="input-von-extra" />
-          <span className="text-xs text-muted-foreground">bis</span>
-          <Input value="12:00" className="h-9 text-xs flex-1" data-testid="input-bis-extra" />
+        <div className="lg:col-span-2 flex items-center gap-1">
+          <span className="text-[10px]">von</span>
+          <Input value="09:00" onChange={() => {}} className="h-8 text-xs flex-1" data-testid="input-von-extra" />
+          <span className="text-[10px]">bis</span>
+          <Input value="12:00" onChange={() => {}} className="h-8 text-xs flex-1" data-testid="input-bis-extra" />
         </div>
       </div>
     </div>
