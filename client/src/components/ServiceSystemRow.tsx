@@ -140,7 +140,10 @@ export default function ServiceSystemRow() {
           </Select>
 
           <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
+        </div>
 
+        {/* Rechte Hälfte */}
+        <div className="flex gap-2 items-center">
           <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
           <Select value={kurier} onValueChange={setKurier}>
             <SelectTrigger className="h-8 w-20" data-testid="select-kurier">
@@ -151,10 +154,7 @@ export default function ServiceSystemRow() {
               <SelectItem value="42">42</SelectItem>
             </SelectContent>
           </Select>
-        </div>
 
-        {/* Rechte Hälfte */}
-        <div className="flex gap-2 items-center">
           <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
           <Input
             value={gewicht}
