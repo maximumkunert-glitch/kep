@@ -1,6 +1,6 @@
-import { type User, type InsertUser, type Tariff, type InsertTariff, type UpdateTariff } from "@shared/schema";
+import { type User, type InsertUser, type Tariff, type InsertTariff, type UpdateTariff, type PricingSettings, type InsertPricingSettings, type UpdatePricingSettings } from "@shared/schema";
 import { db } from "./db";
-import { tariffs } from "@shared/schema";
+import { tariffs, pricingSettings } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
@@ -18,6 +18,10 @@ export interface IStorage {
   createTariff(tariff: InsertTariff): Promise<Tariff>;
   updateTariff(id: string, tariff: UpdateTariff): Promise<Tariff | undefined>;
   deleteTariff(id: string): Promise<void>;
+  
+  // Pricing Settings methods (singleton)
+  getPricingSettings(): Promise<PricingSettings>;
+  updatePricingSettings(settings: UpdatePricingSettings): Promise<PricingSettings>;
 }
 
 export class MemStorage implements IStorage {
@@ -65,6 +69,38 @@ export class MemStorage implements IStorage {
 
   async deleteTariff(id: string): Promise<void> {
     await db.delete(tariffs).where(eq(tariffs.id, id));
+  }
+  
+  async getPricingSettings(): Promise<PricingSettings> {
+    const SINGLETON_ID = "default";
+    const results = await db.select().from(pricingSettings).where(eq(pricingSettings.id, SINGLETON_ID));
+    
+    if (results.length === 0) {
+      const defaultSettings = await db.insert(pricingSettings)
+        .values({ id: SINGLETON_ID })
+        .onConflictDoNothing()
+        .returning();
+      
+      if (defaultSettings.length === 0) {
+        const retryResults = await db.select().from(pricingSettings).where(eq(pricingSettings.id, SINGLETON_ID));
+        return retryResults[0];
+      }
+      
+      return defaultSettings[0];
+    }
+    
+    return results[0];
+  }
+  
+  async updatePricingSettings(updateData: UpdatePricingSettings): Promise<PricingSettings> {
+    await this.getPricingSettings();
+    
+    const SINGLETON_ID = "default";
+    const result = await db.update(pricingSettings)
+      .set(updateData)
+      .where(eq(pricingSettings.id, SINGLETON_ID))
+      .returning();
+    return result[0];
   }
 }
 

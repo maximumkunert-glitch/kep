@@ -135,7 +135,7 @@ export type UpdateTariff = z.infer<typeof updateTariffSchema>;
 export type Tariff = typeof tariffs.$inferSelect;
 
 export const pricingSettings = pgTable("pricing_settings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id").primaryKey().default("default"),
   
   // Global surcharges
   fuelPercent: decimal("fuel_percent", { precision: 5, scale: 2 }).notNull().default("11.0"),
@@ -189,7 +189,41 @@ export const insertPricingSettingsSchema = createInsertSchema(pricingSettings).o
   updatedAt: true,
 });
 
-export const updatePricingSettingsSchema = insertPricingSettingsSchema.partial();
+export const updatePricingSettingsSchema = insertPricingSettingsSchema.partial().extend({
+  fuelPercent: z.string().or(z.number()).transform(val => String(val)).optional(),
+  tollPercent: z.string().or(z.number()).transform(val => String(val)).optional(),
+  vatPercent: z.string().or(z.number()).transform(val => String(val)).optional(),
+  volumetricFactor: z.string().or(z.number()).transform(val => String(val)).optional(),
+  pkgPrivate: z.string().or(z.number()).transform(val => String(val)).optional(),
+  pkgIsland: z.string().or(z.number()).transform(val => String(val)).optional(),
+  pkgBulky: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onBase: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onKgAbove4: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onThreshold: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onVolFactor: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onBy12: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onBy10: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onBy9: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onPrivate: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onXL: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onXXL: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onXXXL: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onGurt3: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onGurt4: z.string().or(z.number()).transform(val => String(val)).optional(),
+  onGurt5: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgNotBand: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgNotStack: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgPickup: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgPrivate: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgAppointment: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgSperrig: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgXL: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgXXL: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgXXXL: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgGurt3: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgGurt4: z.string().or(z.number()).transform(val => String(val)).optional(),
+  sgGurt5: z.string().or(z.number()).transform(val => String(val)).optional(),
+});
 
 export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;
 export type UpdatePricingSettings = z.infer<typeof updatePricingSettingsSchema>;

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import * as plzApi from "./services/plzApi";
-import { insertTariffSchema, updateTariffSchema } from "@shared/schema";
+import { insertTariffSchema, updateTariffSchema, updatePricingSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -221,6 +221,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Delete tariff error:", error);
       res.status(500).json({ error: "Failed to delete tariff" });
+    }
+  });
+
+  // Pricing Settings Routes
+  app.get("/api/pricing-settings", async (req, res) => {
+    try {
+      const settings = await storage.getPricingSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error("Get pricing settings error:", error);
+      res.status(500).json({ error: "Failed to get pricing settings" });
+    }
+  });
+
+  app.patch("/api/pricing-settings", async (req, res) => {
+    try {
+      const validatedData = updatePricingSettingsSchema.parse(req.body);
+      const settings = await storage.updatePricingSettings(validatedData);
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Update pricing settings error:", error);
+      res.status(500).json({ error: "Failed to update pricing settings" });
     }
   });
 

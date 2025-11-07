@@ -10,6 +10,13 @@ The system emphasizes information density, workflow efficiency, and professional
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (2025-01-07)
+
+- **Module Reorganization**: Previous "Pricing" module renamed to "Direktfahrten" (Direct Delivery) to accurately reflect its distance-based pricing functionality
+- **New Preisberechnung Module**: Implemented real parcel calculator with multi-row package entries, volumetric weight calculation, and service-specific surcharges
+- **Pricing Settings Schema**: Added comprehensive database schema for global and service-specific pricing settings (fuel%, toll%, VAT%, service surcharges)
+- **Backend APIs**: Created GET/PATCH endpoints for pricing settings management with Zod validation
+
 ## System Architecture
 
 ### Frontend Architecture
