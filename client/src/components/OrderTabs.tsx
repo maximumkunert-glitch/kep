@@ -214,7 +214,18 @@ export default function OrderTabs() {
                 </div>
               </div>
 
-              <RadioGroup value={checkOption} onValueChange={setCheckOption} className="flex gap-4 items-center">
+              <div className="flex gap-4 items-center">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem 
+                    value="check" 
+                    id="check" 
+                    checked={checkOption === "check"}
+                    onClick={() => setCheckOption("check")}
+                    data-testid="radio-check" 
+                  />
+                  <Label htmlFor="check" className="text-xs cursor-pointer">Check</Label>
+                </div>
+                
                 {checkOption === "check" && (
                   <div className="flex items-center gap-2">
                     <Checkbox
@@ -223,24 +234,26 @@ export default function OrderTabs() {
                       onCheckedChange={(checked) => setCheckBoxValue(checked === true)}
                       data-testid="checkbox-check"
                     />
-                    <Badge 
-                      variant={checkBoxValue ? "destructive" : "outline"}
-                      className={checkBoxValue ? "bg-red-600 text-white font-bold" : ""}
-                      data-testid="badge-check-status"
+                    <span 
+                      className={`text-xs font-bold ${checkBoxValue ? 'text-red-600' : ''}`}
+                      data-testid="text-check-status"
                     >
-                      {checkBoxValue ? "JA" : "NEIN"}
-                    </Badge>
+                      {checkBoxValue ? "Ja" : "Nein"}
+                    </span>
                   </div>
                 )}
+                
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="check" id="check" data-testid="radio-check" />
-                  <Label htmlFor="check" className="text-xs cursor-pointer">Check</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="nein" id="nein" data-testid="radio-nein" />
+                  <RadioGroupItem 
+                    value="nein" 
+                    id="nein" 
+                    checked={checkOption === "nein"}
+                    onClick={() => setCheckOption("nein")}
+                    data-testid="radio-nein" 
+                  />
                   <Label htmlFor="nein" className="text-xs cursor-pointer">Nein</Label>
                 </div>
-              </RadioGroup>
+              </div>
             </div>
           </div>
         </TabsContent>
