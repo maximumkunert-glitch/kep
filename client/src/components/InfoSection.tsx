@@ -99,34 +99,34 @@ export default function InfoSection() {
           </div>
         </div>
 
-        {/* Rechte Seite: Info Abholer, Info Zusteller, Memo UNTEREINANDER */}
+        {/* Rechte Seite: Info Abholer, Info Zusteller, Memo UNTEREINANDER mit Labels links */}
         <div className="space-y-2">
-          <div>
+          <div className="grid grid-cols-4 gap-2 items-center">
             <Label className="text-xs font-semibold">Info Abholer</Label>
             <Input
               value={infoAbholer}
               onChange={(e) => setInfoAbholer(e.target.value)}
-              className="h-8 mt-1"
+              className="h-8 col-span-3"
               data-testid="input-info-abholer"
             />
           </div>
 
-          <div>
+          <div className="grid grid-cols-4 gap-2 items-center">
             <Label className="text-xs font-semibold">Info Zusteller</Label>
             <Input
               value={infoZusteller}
               onChange={(e) => setInfoZusteller(e.target.value)}
-              className="h-8 mt-1"
+              className="h-8 col-span-3"
               data-testid="input-info-zusteller"
             />
           </div>
 
-          <div>
+          <div className="grid grid-cols-4 gap-2 items-center">
             <Label className="text-xs font-semibold">Memo.</Label>
             <Input
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              className="h-8 mt-1"
+              className="h-8 col-span-3"
               data-testid="input-memo"
             />
           </div>
