@@ -140,6 +140,16 @@ export default function ServiceSystemRow() {
           </Select>
 
           <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="h-8" 
+            onClick={() => setDokuVOpen(true)}
+            data-testid="button-dokuv"
+          >
+            <Upload className="h-3 w-3 mr-1" />
+            {dokumente.length > 0 && `(${dokumente.length})`}
+          </Button>
         </div>
 
         {/* Rechte Hälfte */}
@@ -214,15 +224,23 @@ export default function ServiceSystemRow() {
                   {dokumente.map((file, index) => (
                     <div 
                       key={index} 
-                      className="flex items-center justify-between p-2 bg-muted rounded-md text-sm"
+                      className="flex items-center justify-between p-2 bg-muted rounded-md text-sm hover-elevate"
                     >
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 flex-1 min-w-0 text-left"
+                        onClick={() => {
+                          const url = URL.createObjectURL(file);
+                          window.open(url, '_blank');
+                        }}
+                        data-testid={`button-open-file-${index}`}
+                      >
                         <FileText className="h-4 w-4 flex-shrink-0" />
                         <span className="truncate">{file.name}</span>
                         <span className="text-xs text-muted-foreground flex-shrink-0">
                           ({(file.size / 1024).toFixed(1)} KB)
                         </span>
-                      </div>
+                      </button>
                       <Button
                         variant="ghost"
                         size="icon"
