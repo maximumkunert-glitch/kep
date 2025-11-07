@@ -11,7 +11,6 @@ import { useToast } from "@/hooks/use-toast";
 
 const statusColors: Record<OrderStatus, string> = {
   "Neu": "bg-blue-500",
-  "Offen": "bg-yellow-500",
   "Bearbeitet": "bg-orange-500",
   "Klärung": "bg-purple-500",
   "Abgeschlossen": "bg-green-600"
@@ -37,11 +36,16 @@ export default function OrderHeader() {
   };
 
   const handleSave = () => {
+    // Beim ersten Speichern automatisch auf "Bearbeitet" umstellen
+    if (status === "Neu") {
+      setStatus("Bearbeitet");
+    }
+    
     toast({
       title: "Speichern",
       description: "Auftrag wird gespeichert...",
     });
-    console.log("Auftrag speichern", { kdNr, firma, podNumber, masterAwb, orderId, frsnr });
+    console.log("Auftrag speichern", { kdNr, firma, podNumber, masterAwb, orderId, frsnr, status });
   };
 
   const handleSearch = () => {
@@ -213,7 +217,6 @@ export default function OrderHeader() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Neu">Neu</SelectItem>
-                <SelectItem value="Offen">Offen</SelectItem>
                 <SelectItem value="Bearbeitet">Bearbeitet</SelectItem>
                 <SelectItem value="Klärung">Klärung</SelectItem>
                 <SelectItem value="Abgeschlossen">Abgeschlossen</SelectItem>

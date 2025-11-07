@@ -15,7 +15,7 @@ export interface SenderReceiverData {
   fax: string;
 }
 
-export type OrderStatus = "Neu" | "Offen" | "Bearbeitet" | "Klärung" | "Abgeschlossen";
+export type OrderStatus = "Neu" | "Bearbeitet" | "Klärung" | "Abgeschlossen";
 
 interface OrderContextType {
   orderId: string | null;
