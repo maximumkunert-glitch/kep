@@ -38,141 +38,153 @@ export default function ServiceSystemRow() {
   };
 
   return (
-    <div className="p-2 border-b bg-card space-y-1">
-      {/* Zeile 1: Service | Dropdown | Fahrzeug | Dropdown | Km | Input | Button | Stück | Input | Abhol. | Datum | von | Zeit | bis | Zeit */}
-      <div className="flex gap-1 items-center flex-wrap">
-        <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
-        <Select value={service} onValueChange={setService}>
-          <SelectTrigger className="h-7 w-24" data-testid="select-service">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="sonstige">Sonstige</SelectItem>
-            <SelectItem value="express">Express</SelectItem>
-            <SelectItem value="overnight">Overnight</SelectItem>
-          </SelectContent>
-        </Select>
+    <div className="p-3 border-b bg-card space-y-2">
+      {/* Zeile 1 */}
+      <div className="flex gap-3 items-center justify-between">
+        {/* Linke Hälfte */}
+        <div className="flex gap-2 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
+          <Select value={service} onValueChange={setService}>
+            <SelectTrigger className="h-8 w-28" data-testid="select-service">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="sonstige">Sonstige</SelectItem>
+              <SelectItem value="express">Express</SelectItem>
+              <SelectItem value="overnight">Overnight</SelectItem>
+            </SelectContent>
+          </Select>
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
-        <Select value={fahrzeug} onValueChange={setFahrzeug}>
-          <SelectTrigger className="h-7 w-24" data-testid="select-fahrzeug">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="bus-kast">Bus Kast</SelectItem>
-            <SelectItem value="pkw">PKW</SelectItem>
-            <SelectItem value="transporter">Transporter</SelectItem>
-          </SelectContent>
-        </Select>
+          <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
+          <Select value={fahrzeug} onValueChange={setFahrzeug}>
+            <SelectTrigger className="h-8 w-28" data-testid="select-fahrzeug">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="bus-kast">Bus Kast</SelectItem>
+              <SelectItem value="pkw">PKW</SelectItem>
+              <SelectItem value="transporter">Transporter</SelectItem>
+            </SelectContent>
+          </Select>
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
-        <Input
-          value={km}
-          onChange={(e) => setKm(e.target.value)}
-          className="h-7 font-mono w-12 text-sm"
-          data-testid="input-km"
-        />
-        <Button variant="ghost" size="icon" className="h-7 w-7" data-testid="button-calc-km">
-          <Calculator className="h-3 w-3" />
-        </Button>
+          <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
+          <Input
+            value={km}
+            onChange={(e) => setKm(e.target.value)}
+            className="h-8 font-mono w-14 text-sm"
+            data-testid="input-km"
+          />
+          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
+            <Calculator className="h-3 w-3" />
+          </Button>
+        </div>
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Stück</Label>
-        <Input
-          value={stueck}
-          onChange={(e) => setStueck(e.target.value)}
-          className="h-7 font-mono text-center w-12 text-sm"
-          data-testid="input-stueck"
-        />
+        {/* Rechte Hälfte */}
+        <div className="flex gap-2 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Stück</Label>
+          <Input
+            value={stueck}
+            onChange={(e) => setStueck(e.target.value)}
+            className="h-8 font-mono text-center w-14 text-sm"
+            data-testid="input-stueck"
+          />
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Abhol.</Label>
-        <Input 
-          value={abholDatum} 
-          onChange={(e) => setAbholDatum(e.target.value)} 
-          className="h-7 text-xs w-20" 
-          data-testid="input-abhol-datum" 
-        />
-        <span className="text-[10px]">von</span>
-        <Input 
-          value={abholVon} 
-          onChange={(e) => setAbholVon(e.target.value)} 
-          className="h-7 text-xs w-14" 
-          data-testid="input-abhol-von" 
-        />
-        <span className="text-[10px]">bis</span>
-        <Input 
-          value={abholBis} 
-          onChange={(e) => setAbholBis(e.target.value)} 
-          className="h-7 text-xs w-14" 
-          data-testid="input-abhol-bis" 
-        />
+          <Label className="text-xs font-semibold whitespace-nowrap">Abhol.</Label>
+          <Input 
+            value={abholDatum} 
+            onChange={(e) => setAbholDatum(e.target.value)} 
+            className="h-8 text-xs w-24" 
+            data-testid="input-abhol-datum" 
+          />
+          <span className="text-xs">von</span>
+          <Input 
+            value={abholVon} 
+            onChange={(e) => setAbholVon(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-abhol-von" 
+          />
+          <span className="text-xs">bis</span>
+          <Input 
+            value={abholBis} 
+            onChange={(e) => setAbholBis(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-abhol-bis" 
+          />
+        </div>
       </div>
 
-      {/* Zeile 2: System | Dropdown | Produkt | Dropdown | DokuV | Kurier | Dropdown | Gew | Input | Zustell. | Datum | von | Zeit | bis | Zeit */}
-      <div className="flex gap-1 items-center flex-wrap">
-        <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
-        <Select value={system} onValueChange={setSystem}>
-          <SelectTrigger className="h-7 w-24" data-testid="select-system">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="SELBST">SELBST</SelectItem>
-            <SelectItem value="EXTERN">EXTERN</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Zeile 2 */}
+      <div className="flex gap-3 items-center justify-between">
+        {/* Linke Hälfte */}
+        <div className="flex gap-2 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
+          <Select value={system} onValueChange={setSystem}>
+            <SelectTrigger className="h-8 w-28" data-testid="select-system">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="SELBST">SELBST</SelectItem>
+              <SelectItem value="EXTERN">EXTERN</SelectItem>
+            </SelectContent>
+          </Select>
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
-        <Select value={produkt} onValueChange={setProdukt}>
-          <SelectTrigger className="h-7 w-24" data-testid="select-produkt">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="gusproben">Gußproben</SelectItem>
-            <SelectItem value="standard">Standard</SelectItem>
-          </SelectContent>
-        </Select>
+          <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
+          <Select value={produkt} onValueChange={setProdukt}>
+            <SelectTrigger className="h-8 w-28" data-testid="select-produkt">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="gusproben">Gußproben</SelectItem>
+              <SelectItem value="standard">Standard</SelectItem>
+            </SelectContent>
+          </Select>
 
-        <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
+          <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
-        <Select value={kurier} onValueChange={setKurier}>
-          <SelectTrigger className="h-7 w-16" data-testid="select-kurier">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="43">43</SelectItem>
-            <SelectItem value="42">42</SelectItem>
-          </SelectContent>
-        </Select>
+          <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
+          <Select value={kurier} onValueChange={setKurier}>
+            <SelectTrigger className="h-8 w-20" data-testid="select-kurier">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="43">43</SelectItem>
+              <SelectItem value="42">42</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
-        <Input
-          value={gewicht}
-          onChange={(e) => setGewicht(e.target.value)}
-          className="h-7 font-mono text-right w-16 text-sm"
-          data-testid="input-gewicht"
-        />
+        {/* Rechte Hälfte */}
+        <div className="flex gap-2 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
+          <Input
+            value={gewicht}
+            onChange={(e) => setGewicht(e.target.value)}
+            className="h-8 font-mono text-right w-14 text-sm"
+            data-testid="input-gewicht"
+          />
 
-        <Label className="text-xs font-semibold whitespace-nowrap">Zustell.</Label>
-        <Input 
-          value={zustellDatum} 
-          onChange={(e) => setZustellDatum(e.target.value)} 
-          className="h-7 text-xs w-20" 
-          data-testid="input-zustell-datum" 
-        />
-        <span className="text-[10px]">von</span>
-        <Input 
-          value={zustellVon} 
-          onChange={(e) => setZustellVon(e.target.value)} 
-          className="h-7 text-xs w-14" 
-          data-testid="input-zustell-von" 
-        />
-        <span className="text-[10px]">bis</span>
-        <Input 
-          value={zustellBis} 
-          onChange={(e) => setZustellBis(e.target.value)} 
-          className="h-7 text-xs w-14" 
-          data-testid="input-zustell-bis" 
-        />
+          <Label className="text-xs font-semibold whitespace-nowrap">Zustell.</Label>
+          <Input 
+            value={zustellDatum} 
+            onChange={(e) => setZustellDatum(e.target.value)} 
+            className="h-8 text-xs w-24" 
+            data-testid="input-zustell-datum" 
+          />
+          <span className="text-xs">von</span>
+          <Input 
+            value={zustellVon} 
+            onChange={(e) => setZustellVon(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-zustell-von" 
+          />
+          <span className="text-xs">bis</span>
+          <Input 
+            value={zustellBis} 
+            onChange={(e) => setZustellBis(e.target.value)} 
+            className="h-8 text-xs w-16" 
+            data-testid="input-zustell-bis" 
+          />
+        </div>
       </div>
 
       {/* DokuV Dialog - versteckt */}
