@@ -38,8 +38,8 @@ export default function ServiceSystemRow() {
   };
 
   return (
-    <div className="p-4 border-b bg-card space-y-2">
-      {/* Service-Zeile */}
+    <div className="p-4 border-b bg-card space-y-3">
+      {/* Service-Konfiguration Zeile */}
       <div className="flex gap-2 items-center flex-wrap">
         <div className="flex gap-1 items-center">
           <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
@@ -70,56 +70,6 @@ export default function ServiceSystemRow() {
         </div>
 
         <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
-          <Input
-            value={km}
-            onChange={(e) => setKm(e.target.value)}
-            className="h-8 font-mono w-12"
-            data-testid="input-km"
-          />
-          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
-            <Calculator className="h-3 w-3" />
-          </Button>
-        </div>
-
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Stück</Label>
-          <Input
-            value={stueck}
-            onChange={(e) => setStueck(e.target.value)}
-            className="h-8 font-mono text-center w-16"
-            data-testid="input-stueck"
-          />
-        </div>
-
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Abhol.</Label>
-          <Input 
-            value={abholDatum} 
-            onChange={(e) => setAbholDatum(e.target.value)} 
-            className="h-8 text-xs w-20" 
-            data-testid="input-abhol-datum" 
-          />
-          <span className="text-[10px]">von</span>
-          <Input 
-            value={abholVon} 
-            onChange={(e) => setAbholVon(e.target.value)} 
-            className="h-8 text-xs w-16" 
-            data-testid="input-abhol-von" 
-          />
-          <span className="text-[10px]">bis</span>
-          <Input 
-            value={abholBis} 
-            onChange={(e) => setAbholBis(e.target.value)} 
-            className="h-8 text-xs w-16" 
-            data-testid="input-abhol-bis" 
-          />
-        </div>
-      </div>
-
-      {/* System-Zeile */}
-      <div className="flex gap-2 items-center flex-wrap">
-        <div className="flex gap-1 items-center">
           <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
           <Select value={system} onValueChange={setSystem}>
             <SelectTrigger className="h-8 w-32" data-testid="select-system">
@@ -144,12 +94,58 @@ export default function ServiceSystemRow() {
             </SelectContent>
           </Select>
         </div>
+      </div>
 
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
+      {/* Hauptblock: Km/Stück/Abhol und DokuV/Kurier/Gew/Zustell */}
+      <div className="grid gap-x-2 gap-y-2 items-center" style={{ gridTemplateColumns: 'auto auto auto auto auto auto auto auto auto auto auto' }}>
+        {/* Zeile 1: Km | Input | Rechner | Stück | Input | Abhol. | Datum | von | Zeit | bis | Zeit */}
+        <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
+        <Input
+          value={km}
+          onChange={(e) => setKm(e.target.value)}
+          className="h-8 font-mono w-12"
+          data-testid="input-km"
+        />
+        <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
+          <Calculator className="h-3 w-3" />
+        </Button>
+        <Label className="text-xs font-semibold whitespace-nowrap">Stück</Label>
+        <Input
+          value={stueck}
+          onChange={(e) => setStueck(e.target.value)}
+          className="h-8 font-mono text-center w-16"
+          data-testid="input-stueck"
+        />
+        <Label className="text-xs font-semibold whitespace-nowrap">Abhol.</Label>
+        <Input 
+          value={abholDatum} 
+          onChange={(e) => setAbholDatum(e.target.value)} 
+          className="h-8 text-xs w-20" 
+          data-testid="input-abhol-datum" 
+        />
+        <span className="text-[10px]">von</span>
+        <Input 
+          value={abholVon} 
+          onChange={(e) => setAbholVon(e.target.value)} 
+          className="h-8 text-xs w-16" 
+          data-testid="input-abhol-von" 
+        />
+        <span className="text-[10px]">bis</span>
+        <Input 
+          value={abholBis} 
+          onChange={(e) => setAbholBis(e.target.value)} 
+          className="h-8 text-xs w-16" 
+          data-testid="input-abhol-bis" 
+        />
+
+        {/* Zeile 2: Platzhalter | DokuV (2 cols) | Kurier | Select | Gew | Input | Zustell. | Datum | von | Zeit | bis | Zeit */}
+        <span className="h-0" aria-hidden="true"></span>
+        <div className="col-span-2 flex gap-1 items-center">
+          <Label htmlFor="dokuv-upload" className="text-xs font-semibold whitespace-nowrap sr-only">DokuV</Label>
           <Dialog open={dokuVOpen} onOpenChange={setDokuVOpen}>
             <DialogTrigger asChild>
               <Button 
+                id="dokuv-upload"
                 variant="outline" 
                 className="h-8 w-20 relative" 
                 data-testid="button-dokuv"
@@ -233,53 +229,44 @@ export default function ServiceSystemRow() {
             </DialogContent>
           </Dialog>
         </div>
-
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
-          <Select value={kurier} onValueChange={setKurier}>
-            <SelectTrigger className="h-8 w-20" data-testid="select-kurier">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="43">43</SelectItem>
-              <SelectItem value="42">42</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
-          <Input
-            value={gewicht}
-            onChange={(e) => setGewicht(e.target.value)}
-            className="h-8 font-mono text-right w-20"
-            data-testid="input-gewicht"
-          />
-        </div>
-
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Zustell.</Label>
-          <Input 
-            value={zustellDatum} 
-            onChange={(e) => setZustellDatum(e.target.value)} 
-            className="h-8 text-xs w-20" 
-            data-testid="input-zustell-datum" 
-          />
-          <span className="text-[10px]">von</span>
-          <Input 
-            value={zustellVon} 
-            onChange={(e) => setZustellVon(e.target.value)} 
-            className="h-8 text-xs w-16" 
-            data-testid="input-zustell-von" 
-          />
-          <span className="text-[10px]">bis</span>
-          <Input 
-            value={zustellBis} 
-            onChange={(e) => setZustellBis(e.target.value)} 
-            className="h-8 text-xs w-16" 
-            data-testid="input-zustell-bis" 
-          />
-        </div>
+        <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
+        <Select value={kurier} onValueChange={setKurier}>
+          <SelectTrigger className="h-8 w-20" data-testid="select-kurier">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="43">43</SelectItem>
+            <SelectItem value="42">42</SelectItem>
+          </SelectContent>
+        </Select>
+        <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
+        <Input
+          value={gewicht}
+          onChange={(e) => setGewicht(e.target.value)}
+          className="h-8 font-mono text-right w-20"
+          data-testid="input-gewicht"
+        />
+        <Label className="text-xs font-semibold whitespace-nowrap">Zustell.</Label>
+        <Input 
+          value={zustellDatum} 
+          onChange={(e) => setZustellDatum(e.target.value)} 
+          className="h-8 text-xs w-20" 
+          data-testid="input-zustell-datum" 
+        />
+        <span className="text-[10px]">von</span>
+        <Input 
+          value={zustellVon} 
+          onChange={(e) => setZustellVon(e.target.value)} 
+          className="h-8 text-xs w-16" 
+          data-testid="input-zustell-von" 
+        />
+        <span className="text-[10px]">bis</span>
+        <Input 
+          value={zustellBis} 
+          onChange={(e) => setZustellBis(e.target.value)} 
+          className="h-8 text-xs w-16" 
+          data-testid="input-zustell-bis" 
+        />
       </div>
     </div>
   );
