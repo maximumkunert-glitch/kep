@@ -214,15 +214,9 @@ export default function OrderTabs() {
                 </div>
               </div>
 
-              <div className="flex gap-4 items-center">
+              <RadioGroup value={checkOption} onValueChange={setCheckOption} className="flex gap-4 items-center">
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem 
-                    value="check" 
-                    id="check" 
-                    checked={checkOption === "check"}
-                    onClick={() => setCheckOption("check")}
-                    data-testid="radio-check" 
-                  />
+                  <RadioGroupItem value="check" id="check" data-testid="radio-check" />
                   <Label htmlFor="check" className="text-xs cursor-pointer">Check</Label>
                 </div>
                 
@@ -244,16 +238,10 @@ export default function OrderTabs() {
                 )}
                 
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem 
-                    value="nein" 
-                    id="nein" 
-                    checked={checkOption === "nein"}
-                    onClick={() => setCheckOption("nein")}
-                    data-testid="radio-nein" 
-                  />
+                  <RadioGroupItem value="nein" id="nein" data-testid="radio-nein" />
                   <Label htmlFor="nein" className="text-xs cursor-pointer">Nein</Label>
                 </div>
-              </div>
+              </RadioGroup>
             </div>
           </div>
         </TabsContent>
