@@ -17,20 +17,29 @@ export default function InfoSection() {
 
   return (
     <div className="p-4 border-b bg-card">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Linke Seite: Info an Faktura + Inhalt + Referenz */}
-        <div className="lg:col-span-5 space-y-2">
-          <div>
-            <Label className="text-xs font-semibold">Info an Faktura. Erscheint auf der Rechnung.</Label>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Linke Seite: Info an Faktura + VW/WW/NN + Referenz */}
+        <div className="space-y-2">
+          {/* Erste Zeile: Info an Faktura + Inhalt */}
+          <div className="grid grid-cols-5 gap-2 items-center">
+            <Label className="text-xs font-semibold col-span-2">Info an Faktura. Erscheint auf der Rechnung.</Label>
             <Input
               value={inhalt}
               onChange={(e) => setInhalt(e.target.value)}
-              className="h-8 mt-1"
+              className="h-8 col-span-1"
               data-testid="input-faktura-info"
+            />
+            <Label className="text-xs font-semibold text-center">Inhalt</Label>
+            <Input
+              value=""
+              onChange={() => {}}
+              className="h-8"
+              data-testid="input-inhalt-feld"
             />
           </div>
 
-          <div className="grid grid-cols-7 gap-1 items-center">
+          {/* Zweite Zeile: VW, WW, NN mit Zahleneingaben */}
+          <div className="grid grid-cols-6 gap-2 items-center">
             <Badge
               variant={vwActive ? "default" : "outline"}
               className="cursor-pointer px-2 py-0.5 text-xs toggle-elevate h-8 justify-center"
@@ -40,6 +49,7 @@ export default function InfoSection() {
               VW
             </Badge>
             <Input
+              type="number"
               value="0.00"
               onChange={() => {}}
               className="h-8 font-mono text-right"
@@ -53,12 +63,12 @@ export default function InfoSection() {
             >
               WW
             </Badge>
-            <Label className="text-xs font-semibold text-center">Inhalt</Label>
             <Input
+              type="number"
               value="0.00"
               onChange={() => {}}
               className="h-8 font-mono text-right"
-              data-testid="input-inhalt-betrag"
+              data-testid="input-ww-betrag"
             />
             <Badge
               variant={nnActive ? "default" : "outline"}
@@ -69,6 +79,7 @@ export default function InfoSection() {
               NN
             </Badge>
             <Input
+              type="number"
               value="0.00"
               onChange={() => {}}
               className="h-8 font-mono text-right"
@@ -76,46 +87,47 @@ export default function InfoSection() {
             />
           </div>
 
-          <div>
-            <Label className="text-xs font-semibold">Referenz</Label>
+          {/* Dritte Zeile: Referenz */}
+          <div className="grid grid-cols-5 gap-2">
+            <Label className="text-xs font-semibold col-span-1 flex items-center">Referenz</Label>
             <Input
               value={referenz}
               onChange={(e) => setReferenz(e.target.value)}
-              className="h-8 mt-1"
+              className="h-8 col-span-4"
               data-testid="input-referenz"
             />
           </div>
         </div>
 
-        {/* Rechte Seite: Info Abholer, Info Zusteller, Memo */}
-        <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-3 gap-3">
+        {/* Rechte Seite: Info Abholer, Info Zusteller, Memo UNTEREINANDER */}
+        <div className="space-y-2">
           <div>
             <Label className="text-xs font-semibold">Info Abholer</Label>
-            <Textarea
+            <Input
               value={infoAbholer}
               onChange={(e) => setInfoAbholer(e.target.value)}
-              className="min-h-[100px] resize-none mt-1"
-              data-testid="textarea-info-abholer"
+              className="h-8 mt-1"
+              data-testid="input-info-abholer"
             />
           </div>
 
           <div>
             <Label className="text-xs font-semibold">Info Zusteller</Label>
-            <Textarea
+            <Input
               value={infoZusteller}
               onChange={(e) => setInfoZusteller(e.target.value)}
-              className="min-h-[100px] resize-none mt-1"
-              data-testid="textarea-info-zusteller"
+              className="h-8 mt-1"
+              data-testid="input-info-zusteller"
             />
           </div>
 
           <div>
             <Label className="text-xs font-semibold">Memo.</Label>
-            <Textarea
+            <Input
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              className="min-h-[100px] resize-none mt-1"
-              data-testid="textarea-memo"
+              className="h-8 mt-1"
+              data-testid="input-memo"
             />
           </div>
         </div>
