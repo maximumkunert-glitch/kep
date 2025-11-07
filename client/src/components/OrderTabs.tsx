@@ -17,7 +17,6 @@ export default function OrderTabs() {
 
   const [kurierKosten, setKurierKosten] = useState("0.00");
   const [kurierCheck, setKurierCheck] = useState(false);
-  const [checkOption, setCheckOption] = useState("nein");
 
   return (
     <div className="h-full border rounded-lg bg-card overflow-hidden flex flex-col">
@@ -212,26 +211,6 @@ export default function OrderTabs() {
                   </Label>
                 </div>
               </div>
-
-              <RadioGroup value={checkOption} onValueChange={setCheckOption} className="flex gap-4 items-center">
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="check" id="check" data-testid="radio-check" />
-                  <Label htmlFor="check" className="text-xs cursor-pointer">Check</Label>
-                  {checkOption === "check" && (
-                    <span 
-                      className={`ml-2 text-xs font-bold ${kurierCheck ? 'text-red-600' : ''}`}
-                      data-testid="text-check-status"
-                    >
-                      {kurierCheck ? "Ja" : "Nein"}
-                    </span>
-                  )}
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="nein" id="nein" data-testid="radio-nein" />
-                  <Label htmlFor="nein" className="text-xs cursor-pointer">Nein</Label>
-                </div>
-              </RadioGroup>
             </div>
           </div>
         </TabsContent>
