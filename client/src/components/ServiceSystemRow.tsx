@@ -38,78 +38,80 @@ export default function ServiceSystemRow() {
   };
 
   return (
-    <div className="p-4 border-b bg-card">
-      <div className="grid gap-x-2 gap-y-2 items-center" style={{ gridTemplateColumns: 'auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto' }}>
-        {/* Zeile 1: Service+Dropdown, Fahrzeug+Dropdown, Km+Input+Button, Stück+Input, Abhol.+Datum+von+Zeit+bis+Zeit, System-Label */}
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
-          <Select value={service} onValueChange={setService}>
-            <SelectTrigger className="h-8 w-28" data-testid="select-service">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="sonstige">Direkt</SelectItem>
-              <SelectItem value="express">Express</SelectItem>
-              <SelectItem value="overnight">Overnight</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
-          <Select value={fahrzeug} onValueChange={setFahrzeug}>
-            <SelectTrigger className="h-8 w-28" data-testid="select-fahrzeug">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="bus-kast">Caddy</SelectItem>
-              <SelectItem value="pkw">PKW</SelectItem>
-              <SelectItem value="transporter">Transporter</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+    <div className="p-2 border-b bg-card space-y-1">
+      {/* Zeile 1: Service | Dropdown | Fahrzeug | Dropdown | Km | Input | Button | Stück | Input | Abhol. | Datum | von | Zeit | bis | Zeit */}
+      <div className="flex gap-1 items-center flex-wrap">
+        <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
+        <Select value={service} onValueChange={setService}>
+          <SelectTrigger className="h-7 w-24" data-testid="select-service">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="sonstige">Sonstige</SelectItem>
+            <SelectItem value="express">Express</SelectItem>
+            <SelectItem value="overnight">Overnight</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
+        <Select value={fahrzeug} onValueChange={setFahrzeug}>
+          <SelectTrigger className="h-7 w-24" data-testid="select-fahrzeug">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="bus-kast">Bus Kast</SelectItem>
+            <SelectItem value="pkw">PKW</SelectItem>
+            <SelectItem value="transporter">Transporter</SelectItem>
+          </SelectContent>
+        </Select>
+
         <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
         <Input
           value={km}
           onChange={(e) => setKm(e.target.value)}
-          className="h-8 font-mono w-12"
+          className="h-7 font-mono w-12 text-sm"
           data-testid="input-km"
         />
-        <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
+        <Button variant="ghost" size="icon" className="h-7 w-7" data-testid="button-calc-km">
           <Calculator className="h-3 w-3" />
         </Button>
+
         <Label className="text-xs font-semibold whitespace-nowrap">Stück</Label>
         <Input
           value={stueck}
           onChange={(e) => setStueck(e.target.value)}
-          className="h-8 font-mono text-center w-16"
+          className="h-7 font-mono text-center w-12 text-sm"
           data-testid="input-stueck"
         />
+
         <Label className="text-xs font-semibold whitespace-nowrap">Abhol.</Label>
         <Input 
           value={abholDatum} 
           onChange={(e) => setAbholDatum(e.target.value)} 
-          className="h-8 text-xs w-20" 
+          className="h-7 text-xs w-20" 
           data-testid="input-abhol-datum" 
         />
         <span className="text-[10px]">von</span>
         <Input 
           value={abholVon} 
           onChange={(e) => setAbholVon(e.target.value)} 
-          className="h-8 text-xs w-16" 
+          className="h-7 text-xs w-14" 
           data-testid="input-abhol-von" 
         />
         <span className="text-[10px]">bis</span>
         <Input 
           value={abholBis} 
           onChange={(e) => setAbholBis(e.target.value)} 
-          className="h-8 text-xs w-16" 
+          className="h-7 text-xs w-14" 
           data-testid="input-abhol-bis" 
         />
-        <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
+      </div>
 
-        {/* Zeile 2: System-Dropdown, Produkt+Dropdown, DokuV+Button, Kurier+Dropdown, Gew+Input, Zustell.+Datum+von+Zeit+bis+Zeit */}
+      {/* Zeile 2: System | Dropdown | Produkt | Dropdown | DokuV | Kurier | Dropdown | Gew | Input | Zustell. | Datum | von | Zeit | bis | Zeit */}
+      <div className="flex gap-1 items-center flex-wrap">
+        <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
         <Select value={system} onValueChange={setSystem}>
-          <SelectTrigger className="h-8 w-28" data-testid="select-system">
+          <SelectTrigger className="h-7 w-24" data-testid="select-system">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -117,145 +119,133 @@ export default function ServiceSystemRow() {
             <SelectItem value="EXTERN">EXTERN</SelectItem>
           </SelectContent>
         </Select>
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
-          <Select value={produkt} onValueChange={setProdukt}>
-            <SelectTrigger className="h-8 w-28" data-testid="select-produkt">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="gusproben">Sofa Bus</SelectItem>
-              <SelectItem value="standard">Standard</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+
+        <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
+        <Select value={produkt} onValueChange={setProdukt}>
+          <SelectTrigger className="h-7 w-24" data-testid="select-produkt">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="gusproben">Gußproben</SelectItem>
+            <SelectItem value="standard">Standard</SelectItem>
+          </SelectContent>
+        </Select>
+
         <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
-        <Dialog open={dokuVOpen} onOpenChange={setDokuVOpen}>
-          <DialogTrigger asChild>
-            <Button 
-              variant="outline" 
-              className="h-8 w-16 relative" 
-              data-testid="button-dokuv"
-            >
-              <Upload className="h-3 w-3" />
-              {dokumente.length > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center">
-                  {dokumente.length}
-                </Badge>
-              )}
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Dokumente hochladen</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="file-upload" className="text-sm">Dokumente, Bilder etc. auswählen</Label>
-                <Input
-                  id="file-upload"
-                  type="file"
-                  multiple
-                  onChange={handleFileUpload}
-                  className="h-9"
-                  accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
-                  data-testid="input-file-upload"
-                />
-              </div>
 
-              {dokumente.length > 0 && (
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold">Hochgeladene Dateien:</Label>
-                  <div className="space-y-1 max-h-60 overflow-y-auto">
-                    {dokumente.map((file, index) => (
-                      <div 
-                        key={index} 
-                        className="flex items-center justify-between p-2 bg-muted rounded-md text-sm"
-                      >
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <FileText className="h-4 w-4 flex-shrink-0" />
-                          <span className="truncate">{file.name}</span>
-                          <span className="text-xs text-muted-foreground flex-shrink-0">
-                            ({(file.size / 1024).toFixed(1)} KB)
-                          </span>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 flex-shrink-0"
-                          onClick={() => removeDokument(index)}
-                          data-testid={`button-remove-file-${index}`}
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+        <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
+        <Select value={kurier} onValueChange={setKurier}>
+          <SelectTrigger className="h-7 w-16" data-testid="select-kurier">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="43">43</SelectItem>
+            <SelectItem value="42">42</SelectItem>
+          </SelectContent>
+        </Select>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setDokuVOpen(false)}
-                  data-testid="button-close-dokuv"
-                >
-                  Schließen
-                </Button>
-                <Button 
-                  onClick={() => {
-                    // TODO: Upload logic here
-                    setDokuVOpen(false);
-                  }}
-                  data-testid="button-save-dokuv"
-                >
-                  Speichern
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
-        <div className="flex gap-1 items-center">
-          <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
-          <Select value={kurier} onValueChange={setKurier}>
-            <SelectTrigger className="h-8 w-16" data-testid="select-kurier">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="43">43</SelectItem>
-              <SelectItem value="42">42</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
         <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
         <Input
           value={gewicht}
           onChange={(e) => setGewicht(e.target.value)}
-          className="h-8 font-mono text-right w-16"
+          className="h-7 font-mono text-right w-16 text-sm"
           data-testid="input-gewicht"
         />
+
         <Label className="text-xs font-semibold whitespace-nowrap">Zustell.</Label>
         <Input 
           value={zustellDatum} 
           onChange={(e) => setZustellDatum(e.target.value)} 
-          className="h-8 text-xs w-20" 
+          className="h-7 text-xs w-20" 
           data-testid="input-zustell-datum" 
         />
         <span className="text-[10px]">von</span>
         <Input 
           value={zustellVon} 
           onChange={(e) => setZustellVon(e.target.value)} 
-          className="h-8 text-xs w-16" 
+          className="h-7 text-xs w-14" 
           data-testid="input-zustell-von" 
         />
         <span className="text-[10px]">bis</span>
         <Input 
           value={zustellBis} 
           onChange={(e) => setZustellBis(e.target.value)} 
-          className="h-8 text-xs w-16" 
+          className="h-7 text-xs w-14" 
           data-testid="input-zustell-bis" 
         />
       </div>
+
+      {/* DokuV Dialog - versteckt */}
+      <Dialog open={dokuVOpen} onOpenChange={setDokuVOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Dokumente hochladen</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="file-upload" className="text-sm">Dokumente, Bilder etc. auswählen</Label>
+              <Input
+                id="file-upload"
+                type="file"
+                multiple
+                onChange={handleFileUpload}
+                className="h-9"
+                accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                data-testid="input-file-upload"
+              />
+            </div>
+
+            {dokumente.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Hochgeladene Dateien:</Label>
+                <div className="space-y-1 max-h-60 overflow-y-auto">
+                  {dokumente.map((file, index) => (
+                    <div 
+                      key={index} 
+                      className="flex items-center justify-between p-2 bg-muted rounded-md text-sm"
+                    >
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <FileText className="h-4 w-4 flex-shrink-0" />
+                        <span className="truncate">{file.name}</span>
+                        <span className="text-xs text-muted-foreground flex-shrink-0">
+                          ({(file.size / 1024).toFixed(1)} KB)
+                        </span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 flex-shrink-0"
+                        onClick={() => removeDokument(index)}
+                        data-testid={`button-remove-file-${index}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setDokuVOpen(false)}
+                data-testid="button-close-dokuv"
+              >
+                Schließen
+              </Button>
+              <Button 
+                onClick={() => {
+                  setDokuVOpen(false);
+                }}
+                data-testid="button-save-dokuv"
+              >
+                Speichern
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
