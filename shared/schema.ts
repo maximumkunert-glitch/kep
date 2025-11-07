@@ -133,3 +133,64 @@ export const updateTariffSchema = createInsertSchema(tariffs).omit({
 export type InsertTariff = z.infer<typeof insertTariffSchema>;
 export type UpdateTariff = z.infer<typeof updateTariffSchema>;
 export type Tariff = typeof tariffs.$inferSelect;
+
+export const pricingSettings = pgTable("pricing_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  
+  // Global surcharges
+  fuelPercent: decimal("fuel_percent", { precision: 5, scale: 2 }).notNull().default("11.0"),
+  tollPercent: decimal("toll_percent", { precision: 5, scale: 2 }).notNull().default("8.0"),
+  vatPercent: decimal("vat_percent", { precision: 5, scale: 2 }).notNull().default("19.0"),
+  volumetricFactor: decimal("volumetric_factor", { precision: 5, scale: 0 }).notNull().default("150"),
+  
+  // Paketdienst settings
+  pkgBrackets: text("pkg_brackets").notNull().default("5:9.45,10:10.90,20:17.05,30:22.85,40:34.50"),
+  pkgPrivate: decimal("pkg_private", { precision: 10, scale: 2 }).notNull().default("1.50"),
+  pkgIsland: decimal("pkg_island", { precision: 10, scale: 2 }).notNull().default("15.00"),
+  pkgBulky: decimal("pkg_bulky", { precision: 10, scale: 2 }).notNull().default("15.00"),
+  
+  // OverNight (ON) settings
+  onBase: decimal("on_base", { precision: 10, scale: 2 }).notNull().default("21.00"),
+  onKgAbove4: decimal("on_kg_above_4", { precision: 10, scale: 2 }).notNull().default("1.90"),
+  onThreshold: decimal("on_threshold", { precision: 5, scale: 2 }).notNull().default("3.0"),
+  onVolFactor: decimal("on_vol_factor", { precision: 5, scale: 0 }).notNull().default("167"),
+  onBy12: decimal("on_by_12", { precision: 10, scale: 2 }).notNull().default("12.50"),
+  onBy10: decimal("on_by_10", { precision: 10, scale: 2 }).notNull().default("17.50"),
+  onBy9: decimal("on_by_9", { precision: 10, scale: 2 }).notNull().default("30.00"),
+  onPrivate: decimal("on_private", { precision: 10, scale: 2 }).notNull().default("3.50"),
+  onXL: decimal("on_xl", { precision: 10, scale: 2 }).notNull().default("8.00"),
+  onXXL: decimal("on_xxl", { precision: 10, scale: 2 }).notNull().default("20.00"),
+  onXXXL: decimal("on_xxxl", { precision: 10, scale: 2 }).notNull().default("45.00"),
+  onGurt3: decimal("on_gurt_3", { precision: 10, scale: 2 }).notNull().default("10.00"),
+  onGurt4: decimal("on_gurt_4", { precision: 10, scale: 2 }).notNull().default("15.00"),
+  onGurt5: decimal("on_gurt_5", { precision: 10, scale: 2 }).notNull().default("45.00"),
+  
+  // Stückgut settings
+  sgNotBand: decimal("sg_not_band", { precision: 10, scale: 2 }).notNull().default("25.00"),
+  sgNotStack: decimal("sg_not_stack", { precision: 10, scale: 2 }).notNull().default("75.00"),
+  sgPickup: decimal("sg_pickup", { precision: 10, scale: 2 }).notNull().default("20.00"),
+  sgPrivate: decimal("sg_private", { precision: 10, scale: 2 }).notNull().default("13.50"),
+  sgAppointment: decimal("sg_appointment", { precision: 10, scale: 2 }).notNull().default("35.00"),
+  sgSperrig: decimal("sg_sperrig", { precision: 10, scale: 2 }).notNull().default("25.00"),
+  sgXL: decimal("sg_xl", { precision: 10, scale: 2 }).notNull().default("10.00"),
+  sgXXL: decimal("sg_xxl", { precision: 10, scale: 2 }).notNull().default("32.50"),
+  sgXXXL: decimal("sg_xxxl", { precision: 10, scale: 2 }).notNull().default("45.00"),
+  sgGurt3: decimal("sg_gurt_3", { precision: 10, scale: 2 }).notNull().default("10.00"),
+  sgGurt4: decimal("sg_gurt_4", { precision: 10, scale: 2 }).notNull().default("15.00"),
+  sgGurt5: decimal("sg_gurt_5", { precision: 10, scale: 2 }).notNull().default("45.00"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPricingSettingsSchema = createInsertSchema(pricingSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const updatePricingSettingsSchema = insertPricingSettingsSchema.partial();
+
+export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;
+export type UpdatePricingSettings = z.infer<typeof updatePricingSettingsSchema>;
+export type PricingSettings = typeof pricingSettings.$inferSelect;
