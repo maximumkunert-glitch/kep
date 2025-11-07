@@ -2,7 +2,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Save } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Save, Search } from "lucide-react";
 import { useState } from "react";
 
 export default function OrderHeader() {
@@ -95,8 +96,26 @@ export default function OrderHeader() {
           </div>
         </div>
 
-        {/* Rechter Bereich: Speichern Button */}
-        <div className="flex items-end h-full">
+        {/* Rechter Bereich: Suche & Speichern Buttons */}
+        <div className="flex items-end gap-2 h-full">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="secondary" size="sm" className="h-9" data-testid="button-search">
+                <Search className="h-4 w-4 mr-2" />
+                Suche
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl">
+              <DialogHeader>
+                <DialogTitle>Suche</DialogTitle>
+              </DialogHeader>
+              <div className="p-4">
+                {/* Platzhalter - wird im nächsten Schritt ersetzt */}
+                <p className="text-muted-foreground">Suchformular wird hier angezeigt...</p>
+              </div>
+            </DialogContent>
+          </Dialog>
+          
           <Button onClick={handleSave} size="sm" className="h-9" data-testid="button-save">
             <Save className="h-4 w-4 mr-2" />
             Speichern
