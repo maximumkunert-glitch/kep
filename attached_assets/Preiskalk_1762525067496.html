@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Preiskalkulation – Web-Rechner</title>
+  <style>
+    /*
+      Änderungen in dieser Version:
+      - "Zeilennetto" als Pill (gleiches Design wie Treibstoff/Maut/MwSt).
+      - Summen & Tabellenwerte (Gewicht/Gurtmaß/Vol.Gew.) mit Pill-Hintergrund.
+      - Light/Dark Mode mit Persistenz.
+      - Volumengewicht: ON = Faktor 168, sonst 150.
+      - Passwort/Import entfernt.
+    */
+
+    :root {
+      --bg: #0f1220;
+      --panel: #151a2d;
+      --muted: #a0a7c2;
+      --text: #e8ebff;
+      --accent: #5b8cff;
+      --accent-2: #29d39a;
+      --danger: #ff5b7f;
+      --border: #232942;
+      --chip: #1b2240;
+
+      --btn-bg: #121731;
+      --input-bg: #0e1330;
+      --shadow: rgba(0,0,0,.25);
+      --glass: rgba(15,18,32,.95);
+      --glass2: rgba(15,18,32,.85);
+    }
+
+    /* Light Theme Overrides */
+    [data-theme="light"] {
+      --bg: #eef2f7;
+      --panel: #ffffff;
+      --muted: #475569;
+      --text: #0b1220;
+      --accent: #3b82f6;
+      --accent-2: #16a34a;
+      --danger: #ef476f;
+      --border: #e2e8f0;
+      --chip: #f1f5f9;
+
+      --btn-bg: #f8fafc;
+      --input-bg: #f8fafc;
+      --shadow: rgba(0,0,0,.12);
+      --glass: rgba(255,255,255,.9);
+      --glass2: rgba(255,255,255,.85);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, 'Helvetica Neue', Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 10% -10%, #1a2040 0%, var(--bg) 60%);
+      color: var(--text);
+      letter-spacing: .2px;
+    }
+    [data-theme="light"] body {
+      background: linear-gradient(180deg, #f6f8fb 0%, #eef2f7 100%);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px clamp(16px, 3vw, 32px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: linear-gradient(180deg, var(--glass), var(--glass2));
+      backdrop-filter: blur(6px);
+      z-index: 5;
+    }
+    h1 { font-size: clamp(18px, 2.4vw, 26px); margin: 0; font-weight: 700; }
+    .sub { color: var(--muted); font-weight: 500; font-size: .95rem; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      transition: .2s ease;
+      user-select: none;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--shadow); }
+    .btn.primary { background: linear-gradient(180deg, #6da3ff, #4a7bff); border-color: #3f6cf0; color: #071434; }
+    .btn.green   { background: linear-gradient(180deg, #4ee5b6, #29d39a); border-color: #1fb783; color: #07231a; }
+    .btn.ghost   { background: transparent; }
+    .btn.danger  { background: linear-gradient(180deg, #ff8aa2, #ff5b7f); border-color: #f24b72; color: #22070e; }
+
+    main {
+      padding: 20px clamp(16px, 3vw, 32px) 120px;
+      width: 95%;
+      max-width: 95%;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: linear-gradient(180deg, #121731, #0f142b);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 30px var(--shadow);
+    }
+    [data-theme="light"] .card { background: #ffffff; }
+    .card h2 { margin: 6px 10px 12px; font-size: 1.1rem; }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+    #tbl { table-layout: fixed; }
+    thead th {
+      text-align: left;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    thead th.th-center { text-align: center; }
+
+    tbody tr { background: var(--panel); border: 1px solid var(--border); }
+    tbody td { padding: 10px 12px; vertical-align: top; }
+    tbody tr td:first-child { border-radius: 10px 0 0 10px; }
+    tbody tr td:last-child  { border-radius: 0 10px 10px 0; }
+
+    input, select {
+      height: 36px;
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid #243055;
+      border-radius: 10px;
+      padding: 6px 10px;
+      outline: none;
+    }
+    [data-theme="light"] input, [data-theme="light"] select { border-color: var(--border); }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,140,255,.15); }
+    input[type="checkbox"] { width: auto; height: auto; }
+
+    .chip, .pill {
+      background: var(--chip);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* neutrale Pill für Zahlenwerte (auch Zeilennetto) */
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--chip);
+      border: 1px solid var(--border);
+      color: var(--text);
+      min-width: 72px;
+      line-height: 1.2;
+    }
+
+    .grid { display: grid; gap: 12px; }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .mono  { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .muted { color: var(--muted); }
+
+    .total {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--border);
+    }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      color: var(--text);
+      background: linear-gradient(180deg, #121732, #0e132b);
+      width: min(900px, 96vw);
+    }
+    [data-theme="light"] dialog { background: #fff; }
+    dialog::backdrop { background: rgba(3,6,18,.65); backdrop-filter: blur(3px); }
+
+    .modal-head {
+      display:flex; align-items:center; justify-content: space-between;
+      gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border);
+    }
+    .modal-body { padding: 16px; max-height: 70vh; overflow: auto; }
+
+    .small { font-size: .92rem; }
+    .hint  { font-size: .9rem; color: var(--muted); }
+    .pill  { display:inline-flex; align-items:center; gap:8px; }
+
+    .row-actions { display:flex; gap:8px; }
+    .nowrap { white-space: nowrap; }
+
+    .opts { display:flex; flex-direction: column; gap:8px; max-width:100%; }
+    .opts label {
+      display:flex; align-items:center; gap:8px; padding:4px 8px;
+      background: var(--chip); border: 1px solid var(--border);
+      border-radius: 10px; line-height: 1.2; font-size:.92rem;
+    }
+    .opts select { width:100%; max-width:280px; }
+    .opts input[type="checkbox"]{ transform: scale(1.1); }
+
+    .dims { display: flex; align-items: center; flex-wrap: nowrap; overflow-x: auto; gap: 8px; }
+    .weight-group { display: flex; align-items: center; gap: 6px; margin-left: 20px; }
+
+    .cta-btn-container { text-align: center; margin-top: 24px; }
+    .dims .dim-lab { color: var(--muted); font-size: .9rem; }
+    .dims input { width: 80px; min-width: 70px; }
+    .dims .sep { color: var(--muted); font-weight: 700; }
+
+    .cell-service select { min-width: 200px; }
+
+    @media (max-width: 880px){
+      .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .surcharges { margin-top: 6px; font-size: 0.85rem; color: var(--muted); line-height: 1.2; }
+    .surcharges > div { display: flex; justify-content: space-between; }
+
+    /* Auto message style for automatic service adjustments */
+    .auto-msg {
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Preiskalkulation <span class="sub">(lokal, offline, ohne Formeln sichtbar)</span></h1>
+      <div class="hint">Alle Einstellungen werden im Browser (localStorage) gespeichert. Keine Server-Abhängigkeit.</div>
+    </div>
+    <div class="row">
+      <!-- Theme toggle button: only an icon, text is managed via script -->
+      <button class="btn" id="btnTheme" title="Theme umschalten"></button>
+      <button class="btn" id="btnSettings">⚙️ Einstellungen</button>
+      <button class="btn ghost" id="btnExport">PDF Export</button>
+      <button class="btn danger" id="btnReset">Zurücksetzen</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="card" style="margin-bottom:16px">
+      <div class="row" style="justify-content:space-between; align-items:center">
+        <h2>Packstücke</h2>
+        <div class="row">
+          <span class="pill">Treibstoff <span class="mono" id="pillFuel">11.0%</span></span>
+          <span class="pill">Maut <span class="mono" id="pillToll">8.0%</span></span>
+          <span class="pill">MwSt <span class="mono" id="pillVat">19.0%</span></span>
+          <button class="btn primary" id="btnAdd">+ Packstück hinzufügen</button>
+          <button class="btn" id="btnClear">Alle löschen</button>
+          <button class="btn" id="btnCalc">Berechnen</button>
+        </div>
+      </div>
+
+      <div style="overflow:auto;">
+        <table id="tbl">
+          <colgroup>
+            <col style="width:64px">
+            <col style="width:200px">
+            <col style="width:160px">  <!-- Gewicht -->
+            <col style="width:140px">  <!-- Gurtmaß -->
+            <col style="width:170px">  <!-- Vol. Gewicht -->
+            <col style="width:180px">  <!-- Optionen -->
+            <col style="width:160px">  <!-- Zeilennetto -->
+            <col style="width:160px">  <!-- Aktionen -->
+          </colgroup>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Service</th>
+              <th class="nowrap th-center">Gewicht (kg)</th>
+              <th class="th-center">Gurtmaß<br><span class="muted">cm</span></th>
+              <th class="nowrap th-center">Vol. Gewicht <span class="muted">(kg)</span></th>
+              <th>Optionen</th>
+              <th class="right">Zeilennetto</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="total">
+        <div class="grid cols-4">
+          <div>
+            <div class="muted small">Zwischensumme</div>
+            <div class="mono pill" id="sumNet">0,00 €</div>
+          </div>
+          <div>
+            <div class="muted small">Treibstoffzuschlag</div>
+            <div class="mono pill" id="sumFuel">0,00 €</div>
+          </div>
+          <div>
+            <div class="muted small">Mautzuschlag</div>
+            <div class="mono pill" id="sumToll">0,00 €</div>
+          </div>
+          <div>
+            <div class="muted small">Netto inkl. Zuschläge</div>
+            <div class="mono pill" id="sumNetInc">0,00 €</div>
+          </div>
+        </div>
+        <div class="right">
+          <div class="muted small">MwSt</div>
+          <div class="mono pill" id="sumVat">0,00 €</div>
+          <div class="muted small" style="margin-top:8px">Brutto gesamt</div>
+          <div class="mono pill" style="font-size:1.4rem; font-weight:800" id="sumGross">0,00 €</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-btn-container">
+      <a href="https://www.pandakurier.de/transportauftrag" target="_blank" class="btn primary">Auftrag aufgeben!</a>
+    </div>
+
+    <div class="hint">Hinweis: Für „ON/OverNight“ und „Stückgut“ sind Standardwerte hinterlegt (anpassbar unter ⚙️). „auf Anfrage“ wird nicht angeboten.</div>
+  </main>
+
+  <!-- SETTINGS MODAL (ohne Passwort) -->
+  <dialog id="dlg">
+    <div class="modal-head">
+      <h3 style="margin:0">Einstellungen</h3>
+      <button class="btn" id="dlgClose">Schließen</button>
+    </div>
+    <div class="modal-body">
+      <form id="frm">
+        <div class="grid cols-2">
+          <div class="card">
+            <h2>Allgemein</h2>
+            <div class="grid cols-3">
+              <div><label class="muted small">Treibstoff %</label><input type="number" step="0.1" name="fuelPercent"></div>
+              <div><label class="muted small">Maut %</label><input type="number" step="0.1" name="tollPercent"></div>
+              <div><label class="muted small">MwSt %</label><input type="number" step="0.1" name="vatPercent"></div>
+            </div>
+            <div class="grid cols-3" style="margin-top:12px">
+              <div><label class="muted small">Volumenfaktor (Standard)</label><input type="number" step="1" name="volumetricFactor"></div>
+              <div>
+                <label class="muted small">Währungsformat</label>
+                <select name="currencyLocale">
+                  <option value="de-DE">de-DE (€)</option>
+                  <option value="en-US">en-US ($)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Paketdienst</h2>
+            <div class="hint">Gewichtsstufen → Preis. Format: <code>5:9.45,10:10.90,20:17.05,30:22.85,40:34.50</code></div>
+            <input name="pkgBrackets" placeholder="5:9.45,10:10.90,20:17.05,30:22.85,40:34.50">
+            <div class="grid cols-3" style="margin-top:12px">
+              <div><label class="muted small">Privatadresse €</label><input type="number" step="0.01" name="pkgPrivate"></div>
+              <div><label class="muted small">Insel €</label><input type="number" step="0.01" name="pkgIsland"></div>
+              <div><label class="muted small">Sperrgut €</label><input type="number" step="0.01" name="pkgBulky"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>OverNight (ON)</h2>
+            <div class="grid cols-3">
+              <div><label class="muted small">Grundpreis €</label><input type="number" step="0.01" name="onBase"></div>
+              <div><label class="muted small">Preis/kg ab 4 kg €</label><input type="number" step="0.01" name="onKgAbove4"></div>
+              <div><label class="muted small">Schwelle kg</label><input type="number" step="0.1" name="onThreshold"></div>
+            </div>
+            <!-- Volumenfaktor (ON) bestimmt den Divisor für das Volumengewicht bei OverNight --><div style="margin-top:12px"><label class="muted small">Volumenfaktor (ON)</label><input type="number" step="1" name="onVolFactor"></div>
+            <div class="grid cols-4" style="margin-top:12px">
+              <div><label class="muted small">Zustellung bis 12 Uhr €</label><input type="number" step="0.01" name="onBy12"></div>
+              <div><label class="muted small">bis 10 Uhr €</label><input type="number" step="0.01" name="onBy10"></div>
+              <div><label class="muted small">bis 9 Uhr €</label><input type="number" step="0.01" name="onBy9"></div>
+              <div><label class="muted small">Privatadresse €</label><input type="number" step="0.01" name="onPrivate"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Stückgut</h2>
+            <div class="hint">Preise werden anhand der Excel-Gewichtsstaffel berechnet. Zuschläge unten konfigurierbar.</div>
+            <div class="grid cols-3" style="margin-top:12px">
+              <div><label class="muted small">nicht bandfähig €</label><input type="number" step="0.01" name="sgNotBand"></div>
+              <div><label class="muted small">nicht stapelbar €</label><input type="number" step="0.01" name="sgNotStack"></div>
+              <div><label class="muted small">Pickup €</label><input type="number" step="0.01" name="sgPickup"></div>
+            </div>
+            <div class="grid cols-3" style="margin-top:12px">
+              <div><label class="muted small">Privatadresse €</label><input type="number" step="0.01" name="sgPrivate"></div>
+              <div><label class="muted small">Terminzustellung (12 Uhr) €</label><input type="number" step="0.01" name="sgAppointment"></div>
+              <div><label class="muted small">Sperrig €</label><input type="number" step="0.01" name="sgSperrig"></div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end; margin-top:12px">
+          <button type="button" class="btn" id="btnDefaults">Standardwerte laden</button>
+          <button type="submit" class="btn green">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+  // ---------- Utilities ----------
+  const $ = sel => document.querySelector(sel);
+  const el = (tag, attrs={}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k,v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v;
+      else if (k === 'style') n.style.cssText = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if ((k === 'checked' || k === 'selected') && !v) { continue; }
+      else n.setAttribute(k, v);
+    }
+    for (const k of kids) n.append(k);
+    return n;
+  };
+  const fmt = (v) => new Intl.NumberFormat(settings.currencyLocale || 'de-DE', {
+    style: 'currency',
+    currency: (settings.currencyLocale === 'en-US' ? 'USD' : 'EUR')
+  }).format(v || 0);
+
+  // Theme handling
+  const THEME_KEY = 'priceCalcTheme';
+  function applyTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    const b = $('#btnTheme');
+    // Nur Icons anzeigen; kein begleitender Text.
+    if (b) b.textContent = (t === 'light') ? '☀️' : '🌙';
+  }
+  function toggleTheme(){
+    const cur = localStorage.getItem(THEME_KEY) || 'dark';
+    const next = (cur === 'dark') ? 'light' : 'dark';
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  }
+
+  // ---------- Surcharge list (display helper) ----------
+  function computeSurcharges(r){
+    const list = [];
+    const L = +r.len || 0;
+    const W = +r.wid || 0;
+    const H = +r.hei || 0;
+    const maxDim = Math.max(L, W, H);
+    const gm = gurtmass(r.len, r.wid, r.hei);
+    switch(r.service){
+      case 'PAKET':
+        if (r.pkgPrivate) list.push(['Privatadresse', +settings.pkgPrivate || 0]);
+        if (r.pkgIsland)  list.push(['Insel',        +settings.pkgIsland  || 0]);
+        if (r.pkgBulky)   list.push(['Sperrgut',     +settings.pkgBulky   || 0]);
+        const clsNote = classifyPaket(r);
+        if (clsNote === 'nicht bandfähig') list.push(['nicht bandfähig', 0]);
+        break;
+      case 'ON':
+        if (r.onTime === 'BY12') list.push(['bis 12 Uhr', +settings.onBy12 || 0]);
+        if (r.onTime === 'BY10') list.push(['bis 10 Uhr', +settings.onBy10 || 0]);
+        if (r.onTime === 'BY9')  list.push(['bis 9 Uhr',  +settings.onBy9  || 0]);
+        if (r.onPrivate) list.push(['Privatadresse', +settings.onPrivate || 0]);
+        if (maxDim > 350)        list.push(['XXXL Länge', +settings.onXXXL || 0]);
+        else if (maxDim >= 300)  list.push(['XXL Länge',  +settings.onXXL  || 0]);
+        else if (maxDim > 249)   list.push(['XL Länge',   +settings.onXL   || 0]);
+        if (gm > 500)      list.push(['Gurtmaß > 5 m', +settings.onGurt5 || 0]);
+        else if (gm > 400) list.push(['Gurtmaß > 4 m', +settings.onGurt4 || 0]);
+        else if (gm > 300) list.push(['Gurtmaß > 3 m', +settings.onGurt3 || 0]);
+        break;
+       case 'SG_P':
+       case 'SG_L':
+         if (r.sgNotBand)      list.push(['nicht bandfähig', +settings.sgNotBand || 0]);
+         if (r.sgSperrig)      list.push(['sperrig',        +settings.sgSperrig  || 0]);
+         if (r.sgNotStack)     list.push(['nicht stapelbar', +settings.sgNotStack || 0]);
+         if (r.sgPickup)       list.push(['Abholung',         +settings.sgPickup   || 0]);
+         if (r.sgPrivate)      list.push(['Privatadresse',    +settings.sgPrivate  || 0]);
+         if (r.sgAppointment)  list.push(['Terminzustellung', +settings.sgAppointment || 0]);
+         if (maxDim > 350)        list.push(['XXXL Länge', +settings.sgXXXL || 0]);
+         else if (maxDim >= 300)  list.push(['XXL Länge',  +settings.sgXXL  || 0]);
+         else if (maxDim > 249)   list.push(['XL Länge',   +settings.sgXL   || 0]);
+         if (gm > 500)      list.push(['Gurtmaß > 5 m', +settings.sgGurt5 || 0]);
+         else if (gm > 400) list.push(['Gurtmaß > 4 m', +settings.sgGurt4 || 0]);
+         else if (gm > 300) list.push(['Gurtmaß > 3 m', +settings.sgGurt3 || 0]);
+         break;
+    }
+    return list;
+  }
+
+  // ---------- Default Settings ----------
+  const DEFAULTS = {
+    fuelPercent: 11.0,
+    tollPercent: 8.0,
+    vatPercent: 19.0,
+    volumetricFactor: 150,
+    currencyLocale: 'de-DE',
+    // Paketdienst
+    pkgBrackets: '5:9.45,10:10.90,20:17.05,30:22.85,40:34.50',
+    pkgPrivate: 1.50,
+    pkgIsland: 15.00,
+    pkgBulky: 15.00,
+    // OverNight (ON)
+    onBase: 21.00,
+    onKgAbove4: 1.90,
+    onThreshold: 3.0,
+    onBy12: 12.50,
+    onBy10: 17.50,
+    onBy9: 30.00,
+    onPrivate: 3.50,
+    onXL: 8.00,
+    onXXL: 20.00,
+    onXXXL: 45.00,
+    onGurt3: 10.00,
+    onGurt4: 15.00,
+    onGurt5: 45.00,
+    // Stückgut
+    sgNotBand: 25.00,
+    sgNotStack: 75.00,
+    sgPickup: 20.00,
+    sgPrivate: 13.50,
+    sgAppointment: 35.00,
+    sgSperrig: 25.00,
+    sgXL: 10.00,
+    sgXXL: 32.50,
+    sgXXXL: 45.00,
+    sgGurt3: 10.00,
+    sgGurt4: 15.00,
+    sgGurt5: 45.00,
+    // Volumenfaktor für OverNight (ON). Dieser Wert bestimmt den Divisor für das
+    // Volumengewicht bei ON-Sendungen. Standard: 167. Kann in den Einstellungen
+    // angepasst werden und wird in den Berechnungen für ON verwendet.
+    onVolFactor: 167,
+  };
+
+  let settings = loadSettings();
+  function loadSettings(){
+    const raw = localStorage.getItem('priceCalcSettingsV3');
+    const s = raw ? JSON.parse(raw) : DEFAULTS;
+    return { ...DEFAULTS, ...s };
+  }
+  function saveSettings(){
+    localStorage.setItem('priceCalcSettingsV3', JSON.stringify(settings));
+    syncPills();
+    recalcAll();
+  }
+  function syncPills(){
+    $('#pillFuel').textContent = (settings.fuelPercent).toFixed(1) + '%';
+    $('#pillToll').textContent = (settings.tollPercent).toFixed(1) + '%';
+    $('#pillVat').textContent  = (settings.vatPercent).toFixed(1) + '%';
+  }
+
+  // ---------- Helpers ----------
+  function factorForService(service){
+    // Für ON-Sendungen wird der benutzerdefinierte Volumenfaktor verwendet, ansonsten der allgemeine Volumenfaktor.
+    // Fallback-Werte sind 167 für ON und 150 für den Standardfaktor.
+    return service === 'ON'
+      ? (+settings.onVolFactor || 167)
+      : (+settings.volumetricFactor || 150);
+  }
+  function chargeableVolWeight(len,wid,hei, factor){
+    const L = +len||0, B = +wid||0, H = +hei||0;
+    const volM3 = (L/100) * (B/100) * (H/100);
+    const f = factor ?? (+settings.volumetricFactor || 150);
+    return volM3 * f;
+  }
+  function gurtmass(len,wid,hei){ const L=+len||0,B=+wid||0,H=+hei||0; return L + 2*B + 2*H; }
+
+  // ---------- GLS/TNT thresholds & helpers ----------
+  // Paket maximal zulässige Werte laut GLS: Länge ≤ 200 cm, Breite ≤ 80 cm, Höhe ≤ 60 cm, Gurtmaß ≤ 300 cm, Gewicht ≤ 40 kg.
+  const PKT_MAX = { L: 200, W: 80, H: 60, GM: 300, KG: 40 };
+  // "Sorter"-Grenzen (Richtwerte): ab diesen Abmessungen gelten Sendungen als nicht bandfähig/sperrig bei Paketdiensten.
+  const SORTER_LIMIT = { L: 120, W: 60, H: 60 };
+  // Erkennung einer Palette anhand der Grundfläche. EU-Palette 120×80 cm oder Halbpalette 80×60 cm.
+  function isEuroPalletBase(L, W){
+    const a = Math.round(+L || 0);
+    const b = Math.round(+W || 0);
+    const pair = (x, y, u, v) => ((x === u && y === v) || (x === v && y === u));
+    return pair(a, b, 120, 80) || pair(a, b, 80, 60);
+  }
+  /**
+   * Automatische Anpassungen der Serviceauswahl und Zuschlagsflags.
+   * Diese Funktion analysiert die Maße/Gewichte eines Packstücks oder einer Sendung
+   * und passt das Service-Attribut (Paket/ON/Stückgut) sowie die Optionen
+   * (nicht bandfähig, sperrig, Termin) entsprechend an. Außerdem wird eine
+   * informative Meldung gesetzt, die dem Benutzer erklärt, warum die Anpassung erfolgte.
+   */
+  function autoAdjustRow(r){
+    // Zurücksetzen der automatischen Meldung
+    r._autoMsg = '';
+    const L = +r.len || 0;
+    const W = +r.wid || 0;
+    const H = +r.hei || 0;
+    const weight = Math.ceil(+r.weight || 0);
+    const gm = gurtmass(L, W, H);
+
+    // 1) Automatischer Wechsel auf Stückgut Palette bei Palettenmaß
+    if (!r.pieceOnly && isEuroPalletBase(L, W) && H > 0 && r.service !== 'SG_L'){
+      r._autoMsg = 'Palettenmaß erkannt → Stückgut Palette';
+      r.service  = 'SG_L';
+    }
+
+    // 2) Termin bei Paketdienst → OverNight
+    if (r._pendingOnTime && r.service !== 'ON'){
+      // Übernehmen des ausgewählten Termins und Wechsel des Services
+      r.service  = 'ON';
+      r.onTime   = r._pendingOnTime;
+      r._autoMsg = 'Terminzustellung gewählt → OverNight';
+      r._pendingOnTime = null;
+    }
+
+    // 3) Pakete: nicht bandfähig oder kein Paket
+    if (r.service === 'PAKET'){
+      const note = classifyPaket(r);
+      if (note === 'nicht bandfähig'){
+        if (!r.pkgBulky) {
+          // Sperrgutzuschlag automatisch aktivieren
+          r.pkgBulky = true;
+          r._autoMsg = 'Nicht bandfähig: Sperrgut aktiviert';
+        }
+      } else if (note === 'kein Paket, bitte Stückgut Paket wählen'){
+        // Kein Paket → automatisch zu Stückgut Paket wechseln
+        r.service = 'SG_P';
+        r._autoMsg = 'Kein Paket → Stückgut Paket';
+      }
+    }
+
+    // 4) Stückgut: über Sorter-Limit → nicht bandfähig + sperrig
+    if (r.service === 'SG_P' || r.service === 'SG_L'){
+      if (L > SORTER_LIMIT.L || W > SORTER_LIMIT.W || H > SORTER_LIMIT.H){
+        if (!r.sgNotBand)  r.sgNotBand = true;
+        if (!r.sgSperrig)  r.sgSperrig = true;
+        if (!r._autoMsg)   r._autoMsg = 'Über Sorter-Limit → Zuschläge (nicht bandfähig & sperrig)';
+      }
+    }
+  }
+
+  // ---------- Data Model ----------
+  let rows = [];
+  function addRow(data={}){
+    let pieceOnly = !!data.pieceOnly;
+    let groupId;
+    let svc = 'PAKET';
+    if (pieceOnly) {
+      const lastService = [...rows].reverse().find(x => !x.pieceOnly);
+      if (lastService) { groupId = lastService.groupId; svc = lastService.service; }
+      else { pieceOnly = false; }
+    }
+    const id = crypto.randomUUID();
+    if (!pieceOnly) groupId = id;
+
+    const r = {
+      id, groupId,
+      service: data.service || svc,
+      pieceOnly,
+      weight: '', len: '', wid: '', hei: '',
+      // Paketdienst Optionen:
+      pkgPrivate: false, pkgIsland: false, pkgBulky: false,
+      // ON Optionen:
+      onTime: 'NONE', onPrivate: false,
+      // Stückgut Optionen:
+      sgNotBand: false, sgNotStack: false, sgPickup: false,
+      sgPrivate: false, sgAppointment: false, sgSperrig: false,
+      sgTime: '48', sgPal: false,
+      // Automatische Terminpuffer und Meldung
+      _pendingOnTime: null,
+      _autoMsg: '',
+      ...data,
+    };
+    rows.push(r);
+    renderRow(r);
+    recalcAll();
+  }
+
+  function removeRow(id){
+    rows = rows.filter(x => x.id !== id);
+    $('#row-'+id)?.remove();
+    $('#row-dim-'+id)?.remove();
+    recalcAll();
+  }
+
+  function parsePkgBrackets(){
+    return (settings.pkgBrackets||'').split(',')
+      .map(s => s.trim()).filter(Boolean)
+      .map(s => {
+        const [m,p] = s.split(':').map(q=>q.trim());
+        return { max: +m, price: +p };
+      }).sort((a,b) => a.max - b.max);
+  }
+
+  // ---------- Pricing ----------
+  function pricePaketdienst(r){
+    const brackets = parsePkgBrackets();
+    const weightReal = Math.ceil(+r.weight || 0);
+    const weightVol  = Math.ceil(chargeableVolWeight(r.len, r.wid, r.hei)); // 150
+    const w = Math.max(weightReal, weightVol);
+    let base = 0;
+    for (const b of brackets){ if (w <= b.max){ base = b.price; break; } }
+    if (base === 0 && brackets.length) base = brackets[brackets.length-1].price;
+    let sur = 0;
+    if (r.pkgPrivate) sur += +settings.pkgPrivate || 0;
+    if (r.pkgIsland)  sur += +settings.pkgIsland  || 0;
+    if (r.pkgBulky)   sur += +settings.pkgBulky   || 0;
+    return Math.max(0, base + sur);
+  }
+
+  function priceON(r){
+    const weightReal = Math.ceil(+r.weight || 0);
+    // Für OverNight wird das Volumengewicht mit dem konfigurierbaren onVolFactor berechnet (Fallback 167).
+    const weightVol  = Math.ceil(chargeableVolWeight(r.len, r.wid, r.hei, +settings.onVolFactor || 167));
+    const w = Math.max(weightReal, weightVol);
+    let price = +settings.onBase || 0;
+    const thr = +settings.onThreshold || 3;
+    if (w > thr) price += (w - thr) * (+settings.onKgAbove4 || 0);
+    if (r.onTime === 'BY12') price += +settings.onBy12 || 0;
+    if (r.onTime === 'BY10') price += +settings.onBy10 || 0;
+    if (r.onTime === 'BY9')  price += +settings.onBy9  || 0;
+    if (r.onPrivate) price += +settings.onPrivate || 0;
+
+    const L = +r.len || 0, W = +r.wid || 0, H = +r.hei || 0;
+    const maxDim = Math.max(L, W, H);
+    if (maxDim > 350) price += +settings.onXXXL || 0;
+    else if (maxDim >= 300) price += +settings.onXXL || 0;
+    else if (maxDim > 249)  price += +settings.onXL  || 0;
+
+    const gm = gurtmass(r.len, r.wid, r.hei);
+    if (gm > 500)      price += +settings.onGurt5 || 0;
+    else if (gm > 400) price += +settings.onGurt4 || 0;
+    else if (gm > 300) price += +settings.onGurt3 || 0;
+
+    return Math.max(0, price);
+  }
+
+  const sgBrackets = [
+    { max: 3,  price: 17.50 },{ max: 4,  price: 18.37 },{ max: 5,  price: 19.24 },
+    { max: 6,  price: 20.11 },{ max: 7,  price: 20.98 },{ max: 8,  price: 21.85 },
+    { max: 9,  price: 22.72 },{ max: 10, price: 23.59 },{ max: 11, price: 24.46 },
+    { max: 12, price: 25.33 },{ max: 13, price: 26.20 },{ max: 14, price: 27.07 },
+    { max: 15, price: 27.94 },{ max: 16, price: 28.81 },{ max: 17, price: 29.68 },
+    { max: 18, price: 30.55 },{ max: 19, price: 31.42 },{ max: 20, price: 32.29 },
+    { max: 21, price: 33.16 },{ max: 22, price: 34.03 },{ max: 23, price: 34.90 },
+    { max: 24, price: 35.77 },{ max: 25, price: 36.64 },{ max: 26, price: 37.51 },
+    { max: 27, price: 38.38 },{ max: 28, price: 39.25 },{ max: 29, price: 40.12 },
+    { max: 30, price: 40.99 },{ max: 31, price: 41.86 },{ max: 32, price: 42.73 },
+    { max: 33, price: 43.60 },{ max: 34, price: 44.47 },{ max: 35, price: 45.34 },
+    { max: 36, price: 46.21 },{ max: 37, price: 47.08 },{ max: 38, price: 47.95 },
+    { max: 39, price: 48.82 },{ max: 40, price: 49.69 },
+  ];
+  const sgRate40To100 = 0.87;
+  const sgRate100To300 = 0.77;
+  const sgRateAbove300 = 0.67;
+
+  function priceSG(r){
+    const weightReal = +r.weight || 0;
+    const weightVol  = chargeableVolWeight(r.len, r.wid, r.hei); // 150
+    const w = Math.max(weightReal, weightVol);
+    if (w <= 0) return 0;
+    let base = 0;
+    for (const b of sgBrackets){ if (w <= b.max){ base = b.price; break; } }
+    if (base === 0){
+      const price40 = sgBrackets[sgBrackets.length-1].price;
+      if (w <= 100) base = price40 + (w - 40) * sgRate40To100;
+      else if (w <= 300) base = price40 + (100 - 40) * sgRate40To100 + (w - 100) * sgRate100To300;
+      else base = price40 + (100 - 40) * sgRate40To100 + (300 - 100) * sgRate100To300 + (w - 300) * sgRateAbove300;
+    }
+    let sur = 0;
+    const L = +r.len || 0, W = +r.wid || 0, H = +r.hei || 0;
+    const maxDim = Math.max(L, W, H);
+    const gm = gurtmass(r.len, r.wid, r.hei);
+    if (r.sgNotBand)      sur += +settings.sgNotBand      || 0;
+    if (r.sgNotStack)     sur += +settings.sgNotStack     || 0;
+    if (r.sgSperrig)      sur += +settings.sgSperrig      || 0;
+    if (r.sgPickup)       sur += +settings.sgPickup       || 0;
+    if (r.sgPrivate)      sur += +settings.sgPrivate      || 0;
+    if (r.sgAppointment)  sur += +settings.sgAppointment  || 0;
+    if (maxDim > 350)       sur += +settings.sgXXXL || 0;
+    else if (maxDim >= 300) sur += +settings.sgXXL  || 0;
+    else if (maxDim > 249)  sur += +settings.sgXL   || 0;
+    if (gm > 500)      sur += +settings.sgGurt5 || 0;
+    else if (gm > 400) sur += +settings.sgGurt4 || 0;
+    else if (gm > 300) sur += +settings.sgGurt3 || 0;
+    return Math.max(0, base + sur);
+  }
+
+  function priceSGPackage(r){
+    const weightReal = +r.weight || 0;
+    const weightVol  = chargeableVolWeight(r.len, r.wid, r.hei); // 150
+    const w = Math.max(weightReal, weightVol);
+    if (w <= 0) return 0;
+    let base = 0;
+    for (const b of sgBrackets){ if (w <= b.max){ base = b.price; break; } }
+    if (base === 0){
+      const price40 = sgBrackets[sgBrackets.length-1].price;
+      if (w <= 100) base = price40 + (w - 40) * sgRate40To100;
+      else if (w <= 300) base = price40 + (100 - 40) * sgRate40To100 + (w - 100) * sgRate100To300;
+      else base = price40 + (100 - 40) * sgRate40To100 + (300 - 100) * sgRate100To300 + (w - 300) * sgRateAbove300;
+    }
+    let timeMul = 0;
+    if (r.sgTime === '24') timeMul = 0.35; else if (r.sgTime === 'M12') timeMul = 2.22;
+    else if (r.sgTime === 'T10') timeMul = 4.72; else if (r.sgTime === 'T9') timeMul = 6.72;
+    base += w * timeMul;
+
+    let sur = 0;
+    const L = +r.len || 0, W = +r.wid || 0, H = +r.hei || 0;
+    const maxDim = Math.max(L, W, H);
+    const gm = gurtmass(r.len, r.wid, r.hei);
+    if (r.sgNotBand)      sur += +settings.sgNotBand      || 0;
+    if (r.sgNotStack)     sur += +settings.sgNotStack     || 0;
+    if (r.sgSperrig)      sur += +settings.sgSperrig      || 0;
+    if (r.sgPickup)       sur += +settings.sgPickup       || 0;
+    if (r.sgPrivate)      sur += +settings.sgPrivate      || 0;
+    if (r.sgAppointment)  sur += +settings.sgAppointment  || 0;
+    if (maxDim > 350)       sur += +settings.sgXXXL || 0;
+    else if (maxDim >= 300) sur += +settings.sgXXL  || 0;
+    else if (maxDim > 249)  sur += +settings.sgXL   || 0;
+    if (gm > 500)      sur += +settings.sgGurt5 || 0;
+    else if (gm > 400) sur += +settings.sgGurt4 || 0;
+    else if (gm > 300) sur += +settings.sgGurt3 || 0;
+    return Math.max(0, base + sur);
+  }
+
+  function priceSGPallet(r){
+    const weightReal = +r.weight || 0;
+    const weightVol  = chargeableVolWeight(r.len, r.wid, r.hei); // 150
+    const w = Math.max(weightReal, weightVol);
+    if (w <= 0) return 0;
+    let base;
+    let inc = 0.41;
+    const thr = 100;
+    switch (r.sgTime){
+      case '24': base = 107.5; break;
+      case 'M12': base = 142.5; break;
+      case 'T10': base = 167.5; break;
+      case 'T9': base = 187.5; break;
+      default: base = 84; break; // '48'
+    }
+    if (w > thr) base = base + (w - thr) * inc;
+    let sur = 0;
+    const L = +r.len || 0, W = +r.wid || 0, H = +r.hei || 0;
+    const maxDim = Math.max(L, W, H);
+    const gm = gurtmass(r.len, r.wid, r.hei);
+    if (r.sgNotBand)      sur += +settings.sgNotBand      || 0;
+    if (r.sgNotStack)     sur += +settings.sgNotStack     || 0;
+    if (r.sgSperrig)      sur += +settings.sgSperrig      || 0;
+    if (r.sgPickup)       sur += +settings.sgPickup       || 0;
+    if (r.sgPrivate)      sur += +settings.sgPrivate      || 0;
+    if (r.sgAppointment)  sur += +settings.sgAppointment  || 0;
+    if (maxDim > 350)       sur += +settings.sgXXXL || 0;
+    else if (maxDim >= 300) sur += +settings.sgXXL  || 0;
+    else if (maxDim > 249)  sur += +settings.sgXL   || 0;
+    if (gm > 500)      sur += +settings.sgGurt5 || 0;
+    else if (gm > 400) sur += +settings.sgGurt4 || 0;
+    else if (gm > 300) sur += +settings.sgGurt3 || 0;
+    return Math.max(0, base + sur);
+  }
+
+  function priceRow(r){
+    switch (r.service){
+      case 'PAKET': return pricePaketdienst(r);
+      case 'ON':    return priceON(r);
+      case 'SG_P':  return priceSGPackage(r);
+      case 'SG_L':  return priceSGPallet(r);
+      default:      return 0;
+    }
+  }
+
+  function classifyPaket(r){
+    // Bewertung basierend auf den GLS/TNT-Grenzwerten und den definierten Konstanten.
+    const weight = Math.ceil(+r.weight || 0);
+    const L = Math.ceil(+r.len || 0);
+    const W = Math.ceil(+r.wid || 0);
+    const H = Math.ceil(+r.hei || 0);
+    const gm = gurtmass(L, W, H);
+    if (weight === 0) return '';
+    // Überschreitung der maximal erlaubten Paketgrenzen → kein Paket
+    if (weight > PKT_MAX.KG || L > PKT_MAX.L || W > PKT_MAX.W || H > PKT_MAX.H || gm > PKT_MAX.GM) {
+      return 'kein Paket, bitte Stückgut Paket wählen';
+    }
+    // Innerhalb Paket-Maxima, aber über Sorter-Limit → nicht bandfähig
+    if (L > SORTER_LIMIT.L || W > SORTER_LIMIT.W || H > SORTER_LIMIT.H) {
+      return 'nicht bandfähig';
+    }
+    return '';
+  }
+
+  function recalcAll(){
+    // Gruppen bilden
+    const groups = {};
+    for (const r of rows){
+      if (!groups[r.groupId]) groups[r.groupId] = { serviceRow: null, pieces: [] };
+      if (r.pieceOnly) groups[r.groupId].pieces.push(r);
+      else groups[r.groupId].serviceRow = r;
+    }
+    let sub = 0, fuel = 0, toll = 0;
+
+    for (const gid of Object.keys(groups)){
+      const grp = groups[gid];
+      const svcRow = grp.serviceRow;
+      if (!svcRow) continue;
+
+      // Vor der Aggregation automatische Anpassungen durchführen (Paletten, Termin, nicht bandfähig etc.)
+      autoAdjustRow(svcRow);
+      // Bei einem automatischen Service-Wechsel das Service-Drop-down und Optionen aktualisieren
+      const rowElDom = document.querySelector('#row-' + svcRow.id);
+      if (rowElDom) {
+        const svcSelect = rowElDom.querySelector('.cell-service select');
+        if (svcSelect && svcSelect.value !== svcRow.service) {
+          svcSelect.value = svcRow.service;
+        }
+      }
+      if (typeof svcRow._updateOptions === 'function') {
+        svcRow._updateOptions();
+      }
+
+      let sumReal = 0;
+      let sumVol  = 0;
+      let maxL=0, maxW=0, maxH=0;
+      const allRows = [svcRow, ...grp.pieces];
+      // Faktor wird nach ggf. geändertem Service ermittelt
+      const vFactor = factorForService(svcRow.service);
+
+      for (const p of allRows){
+        // Automatische Anpassungen auch für einzelne Packstücke
+        autoAdjustRow(p);
+        const w = +p.weight || 0;
+        sumReal += w;
+        const vw = chargeableVolWeight(p.len, p.wid, p.hei, vFactor);
+        sumVol += vw;
+        maxL = Math.max(maxL, +p.len || 0);
+        maxW = Math.max(maxW, +p.wid || 0);
+        maxH = Math.max(maxH, +p.hei || 0);
+      }
+
+      svcRow._aggReal = sumReal;
+      svcRow._aggVol  = sumVol;
+      svcRow._maxL = maxL; svcRow._maxW = maxW; svcRow._maxH = maxH;
+
+      let cls = '';
+      let rowPrice = 0;
+      if (svcRow.service === 'PAKET') {
+        // Klassifikation basierend auf den aggregierten Maßen. Der Preis wird jedoch
+        // strikt pro Packstück berechnet und anschließend summiert.
+        cls = classifyPaket({ weight: sumReal, len: maxL, wid: maxW, hei: maxH });
+        // Wenn die aggregierten Maße kein Paket zulassen, schalten wir automatisch
+        // auf Stückgut Paket um. Dadurch entfällt der reine Hinweis und der Preis
+        // wird im Stückgut-Teil berechnet. Die Meldung wird entsprechend gesetzt.
+        if (cls === 'kein Paket, bitte Stückgut Paket wählen') {
+          // Nur umschalten, wenn der aktuelle Service noch Paket ist (um Schleifen zu vermeiden)
+          if (svcRow.service === 'PAKET') {
+            svcRow.service = 'SG_P';
+            svcRow._autoMsg = 'Kein Paket → Stückgut Paket';
+            // Nach dem Umschalten soll die Meldung "kein Paket" nicht mehr in der Zeilensumme erscheinen
+            cls = '';
+            // Aktualisiere das Service-Dropdown und die Optionen unmittelbar
+            const rowElDom2 = document.querySelector('#row-' + svcRow.id);
+            if (rowElDom2) {
+              const svcSelect2 = rowElDom2.querySelector('.cell-service select');
+              if (svcSelect2) svcSelect2.value = svcRow.service;
+            }
+            if (typeof svcRow._updateOptions === 'function') svcRow._updateOptions();
+          }
+          // Nach dem Wechsel wird der Preis als Stückgut berechnet
+        }
+        // Wenn aggregiert „nicht bandfähig“ erkannt wurde, aktivieren wir den Sperrgutzuschlag
+        // und informieren den Benutzer, sofern noch Paketdienst gewählt ist.
+        if (cls === 'nicht bandfähig' && svcRow.service === 'PAKET') {
+          if (!svcRow.pkgBulky) {
+            svcRow.pkgBulky = true;
+            svcRow._autoMsg = 'Nicht bandfähig → Sperrgut aktiviert';
+          }
+        }
+        // Preisberechnung für Paket: pro Stück kalkulieren, sofern noch Paket
+        if (svcRow.service === 'PAKET') {
+          let sumPrice = 0;
+          for (const p of allRows) {
+            const pieceTmp = Object.assign({}, svcRow, {
+              weight: p.weight,
+              len: p.len,
+              wid: p.wid,
+              hei: p.hei
+            });
+            sumPrice += pricePaketdienst(pieceTmp);
+          }
+          rowPrice = sumPrice;
+        } else {
+          // Falls das Service bereits umgeschaltet wurde, wird der Preis am Ende des Blocks berechnet.
+        }
+      }
+      if (svcRow.service !== 'PAKET') {
+        // Für andere Services bleibt die Berechnung wie gehabt: ein Preis pro Sendung basierend auf den aggregierten Werten.
+        const tmp = Object.assign({}, svcRow, { weight: sumReal, len: maxL, wid: maxW, hei: maxH });
+        rowPrice = priceRow(tmp);
+      }
+
+      const rowEl = $('#row-'+svcRow.id);
+      if (rowEl){
+        const cellVol  = rowEl.querySelector('.cell-vol');
+        const cellGurt = rowEl.querySelector('.cell-gurt');
+        const cellWgt  = rowEl.querySelector('.cell-weight');
+        if (cellVol)  cellVol.textContent  = sumVol ? sumVol.toFixed(2) : '—';
+        if (cellGurt) cellGurt.textContent = (maxL||maxW||maxH) ? gurtmass(maxL, maxW, maxH).toFixed(0) : '—';
+        if (cellWgt)  cellWgt.textContent  = sumReal ? sumReal.toFixed(0) : '—';
+
+        const cellTotal = rowEl.querySelector('.cell-total');
+        if (cellTotal) cellTotal.textContent = (cls === 'kein Paket, bitte Stückgut Paket wählen') ? cls : fmt(rowPrice);
+
+        const list = computeSurcharges(Object.assign({}, svcRow, {
+          weight: sumReal, len: maxL, wid: maxW, hei: maxH
+        }));
+        const surDiv = document.querySelector('#sur-' + svcRow.id);
+        if (surDiv){
+          surDiv.innerHTML = '';
+          if (list.length > 0){
+            surDiv.style.display = 'block';
+            for (const [lbl, amt] of list){
+              const item = document.createElement('div');
+              item.style.display = 'flex';
+              item.style.justifyContent = 'space-between';
+              item.style.gap = '8px';
+              const spanLbl  = document.createElement('span'); spanLbl.textContent = lbl;
+              const spanAmt  = document.createElement('span'); spanAmt.textContent = fmt(amt);
+              item.append(spanLbl, spanAmt);
+              surDiv.append(item);
+            }
+          } else {
+            surDiv.style.display = 'none';
+          }
+        }
+        // Hinweismeldung ausgeben, falls vorhanden
+        const msgDiv = document.querySelector('#msg-' + svcRow.id);
+        if (msgDiv) {
+          if (svcRow._autoMsg) {
+            msgDiv.textContent = svcRow._autoMsg;
+            msgDiv.style.display = 'block';
+          } else {
+            msgDiv.textContent = '';
+            msgDiv.style.display = 'none';
+          }
+        }
+      }
+
+      sub += rowPrice;
+      fuel += rowPrice * ((+settings.fuelPercent || 0) / 100);
+      const pct = (svcRow.service === 'ON') ? 0 : ((+settings.tollPercent || 0) / 100);
+      toll += rowPrice * pct;
+    }
+
+    // Nummerierung
+    let chipIdx = 1;
+    for (const r of rows){
+      if (!r.pieceOnly){
+        const chip = document.querySelector(`#row-${r.id} .chip`);
+        if (chip) chip.textContent = chipIdx++;
+      }
+    }
+
+    const netInc = sub + fuel + toll;
+    const vat = netInc * ((+settings.vatPercent || 0) / 100);
+    const gross = netInc + vat;
+
+    $('#sumNet').textContent    = fmt(sub);
+    $('#sumFuel').textContent   = fmt(fuel);
+    $('#sumToll').textContent   = fmt(toll);
+    $('#sumNetInc').textContent = fmt(netInc);
+    $('#sumVat').textContent    = fmt(vat);
+    $('#sumGross').textContent  = fmt(gross);
+  }
+
+  // Druck / PDF
+  function exportPDF(){
+    let html = '';
+    html += '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Preiskalkulation</title>';
+    html += '<style>'+
+      'body{font-family:Arial,Helvetica,sans-serif;color:#000;padding:20px;}' +
+      'h1,h2{margin:0 0 10px 0;font-weight:600;}' +
+      'table{border-collapse:collapse;width:100%;margin-top:10px;}' +
+      'th,td{border:1px solid #777;padding:6px 8px;font-size:12px;vertical-align:top;}' +
+      'th{background:#f0f0f0;}' +
+      '.right{text-align:right;}' +
+      '.small{font-size:11px;color:#444;}' +
+      '.note{margin-top:20px;font-size:11px;font-style:italic;color:#666;}' +
+      '</style></head><body>';
+    html += '<h1>Preisberechnung</h1>';
+    const date = new Date();
+    html += '<p class="small">Erstellt am ' + date.toLocaleDateString() + ' ' + date.toLocaleTimeString() + '</p>';
+
+    html += '<table><thead><tr>'+
+      '<th>#</th><th>Service</th><th>Gewicht (kg)</th><th>Maße L×H×B (cm)</th>'+
+      '<th>Gurtmaß (cm)</th><th>Volumengew. (kg)</th>'+
+      '<th>Basispreis</th><th>Zuschläge</th><th>Zeilennetto</th>'+
+      '</tr></thead><tbody>';
+
+    let sub = 0;
+    for (let i = 0; i < rows.length; i++){
+      const r = rows[i];
+      const dims = ((r.len||'') + '×' + (r.hei||'') + '×' + (r.wid||''));
+      const gmVal = (r.len||r.wid||r.hei) ? gurtmass(r.len, r.wid, r.hei) : 0;
+      const volVal = chargeableVolWeight(r.len, r.wid, r.hei, r.service==='ON' ? (+settings.onVolFactor || 167) : (+settings.volumetricFactor || 150));
+      const surList = computeSurcharges(r);
+      let cls = '';
+      if (r.service === 'PAKET') cls = classifyPaket(r);
+
+      let surTotal = 0; for (const [, amt] of surList){ surTotal += amt; }
+      let total = 0, base = 0;
+      if (cls !== 'kein Paket, bitte Stückgut Paket wählen'){ total = priceRow(r); base = total - surTotal; sub += total; }
+
+      let svcLabel = '';
+      if (r.service === 'PAKET') svcLabel = 'Paketdienst';
+      else if (r.service === 'ON') svcLabel = 'OverNight';
+      else if (r.service === 'SG_P') svcLabel = 'Stückgut Paket';
+      else if (r.service === 'SG_L') svcLabel = 'Stückgut Palette';
+
+      let surStr = '';
+      if (surList.length > 0){
+        const parts = []; for (const [lbl, amt] of surList){ parts.push(lbl + ': ' + fmt(amt)); }
+        surStr = parts.join('<br>');
+      }
+      const cellTotal = (cls === 'kein Paket, bitte Stückgut Paket wählen') ? cls : fmt(total);
+
+      html += '<tr>'+
+        '<td>' + (i+1) + '</td>'+
+        '<td>' + svcLabel + '</td>'+
+        '<td class="right">' + (r.weight || '') + '</td>'+
+        '<td>' + dims + '</td>'+
+        '<td class="right">' + (gmVal ? gmVal.toFixed(0) : '') + '</td>'+
+        '<td class="right">' + (volVal ? volVal.toFixed(2) : '') + '</td>'+
+        '<td class="right">' + ((cls === 'kein Paket, bitte Stückgut Paket wählen') ? '' : fmt(base)) + '</td>'+
+        '<td>' + surStr + '</td>'+
+        '<td class="right">' + cellTotal + '</td>'+
+      '</tr>';
+    }
+    html += '</tbody></table>';
+
+    const fuel = sub * ((+settings.fuelPercent || 0) / 100);
+    let toll = 0;
+    for (const r of rows){
+      let cls = '';
+      if (r.service === 'PAKET') cls = classifyPaket(r);
+      const rowPrice = cls ? 0 : priceRow(r);
+      if (r.service !== 'ON') toll += rowPrice;
+    }
+    toll = toll * ((+settings.tollPercent || 0) / 100);
+    const netInc = sub + fuel + toll;
+    const vat = netInc * ((+settings.vatPercent || 0) / 100);
+    const gross = netInc + vat;
+
+    html += '<h2>Summen</h2>';
+    html += '<table><tbody>'+
+      '<tr><td>Zwischensumme</td><td class="right">' + fmt(sub) + '</td></tr>'+
+      '<tr><td>Treibstoffzuschlag (' + settings.fuelPercent + '%)</td><td class="right">' + fmt(fuel) + '</td></tr>'+
+      '<tr><td>Mautzuschlag (' + settings.tollPercent + '%, nicht bei OverNight)</td><td class="right">' + fmt(toll) + '</td></tr>'+
+      '<tr><td>Netto inkl. Zuschläge</td><td class="right">' + fmt(netInc) + '</td></tr>'+
+      '<tr><td>MwSt (' + settings.vatPercent + '%)</td><td class="right">' + fmt(vat) + '</td></tr>'+
+      '<tr><th>Brutto gesamt</th><th class="right">' + fmt(gross) + '</th></tr>'+
+      '</tbody></table>';
+
+    html += '<p class="note">Dies ist nur ein Schätzpreis aufgrund der eingegebenen Daten. Die Preise können sich bei abweichenden Maßen und Gewicht noch ändern.</p>';
+    html += '</body></html>';
+
+    const win = window.open('', '_blank');
+    win.document.open(); win.document.write(html); win.document.close(); win.focus(); win.print();
+  }
+
+  // -------------------------------------------------------------------------
+  // Override recalcAll
+  // The original implementation further up in this file contains mismatched
+  // braces which break the script. We provide a clean implementation here.
+  recalcAll = function() {
+    // Build groups of service rows and their associated piece rows
+    const groups = {};
+    for (const r of rows) {
+      if (!groups[r.groupId]) groups[r.groupId] = { serviceRow: null, pieces: [] };
+      if (r.pieceOnly) {
+        groups[r.groupId].pieces.push(r);
+      } else {
+        groups[r.groupId].serviceRow = r;
+      }
+    }
+    let sub = 0;
+    let fuel = 0;
+    let toll = 0;
+    // Iterate through each group (one service row plus its pieces)
+    for (const gid of Object.keys(groups)) {
+      const grp = groups[gid];
+      const svcRow = grp.serviceRow;
+      if (!svcRow) continue;
+      // Apply automatic adjustments on the service row (palette detection, termin, non-conveyable, etc.)
+      autoAdjustRow(svcRow);
+      // Update the service drop-down and option UI if the service changed automatically
+      const rowDom = document.querySelector('#row-' + svcRow.id);
+      if (rowDom) {
+        const svcSelect = rowDom.querySelector('.cell-service select');
+        if (svcSelect && svcSelect.value !== svcRow.service) {
+          svcSelect.value = svcRow.service;
+        }
+      }
+      if (typeof svcRow._updateOptions === 'function') {
+        svcRow._updateOptions();
+      }
+      // Determine the volumetric factor based on the (possibly adjusted) service type
+      const vFactor = factorForService(svcRow.service);
+      // Aggregate weight and dimensions across the service row and its pieces
+      let sumReal = 0;
+      let sumVol = 0;
+      let maxL = 0, maxW = 0, maxH = 0;
+      const allRows = [svcRow, ...grp.pieces];
+      for (const p of allRows) {
+        // Also allow per-piece automatic adjustments (e.g. when editing individual lines)
+        autoAdjustRow(p);
+        const w = +p.weight || 0;
+        sumReal += w;
+        const vw = chargeableVolWeight(p.len, p.wid, p.hei, vFactor);
+        sumVol += vw;
+        maxL = Math.max(maxL, +p.len || 0);
+        maxW = Math.max(maxW, +p.wid || 0);
+        maxH = Math.max(maxH, +p.hei || 0);
+      }
+      // Store aggregated values on the service row for later reference
+      svcRow._aggReal = sumReal;
+      svcRow._aggVol = sumVol;
+      svcRow._maxL = maxL;
+      svcRow._maxW = maxW;
+      svcRow._maxH = maxH;
+      // Determine classification and price
+      let cls = '';
+      let rowPrice = 0;
+      if (svcRow.service === 'PAKET') {
+        // For Paketservice we classify the entire consignment once
+        cls = classifyPaket({ weight: sumReal, len: maxL, wid: maxW, hei: maxH });
+        // If it cannot be shipped as a Paket, switch to Stückgut Paket automatically
+        if (cls === 'kein Paket, bitte Stückgut Paket wählen') {
+          if (svcRow.service === 'PAKET') {
+            svcRow.service = 'SG_P';
+            svcRow._autoMsg = 'Kein Paket → Stückgut Paket';
+            cls = '';
+            // Reflect the service change in the UI immediately
+            const dom2 = document.querySelector('#row-' + svcRow.id);
+            if (dom2) {
+              const select2 = dom2.querySelector('.cell-service select');
+              if (select2) select2.value = svcRow.service;
+            }
+            if (typeof svcRow._updateOptions === 'function') {
+              svcRow._updateOptions();
+            }
+          }
+        }
+        // If classification shows non-conveyable, enable bulky surcharge and set message
+        if (cls === 'nicht bandfähig' && svcRow.service === 'PAKET') {
+          if (!svcRow.pkgBulky) {
+            svcRow.pkgBulky = true;
+            svcRow._autoMsg = 'Nicht bandfähig → Sperrgut aktiviert';
+          }
+        }
+        // If still Paket after adjustments, compute price per individual piece
+        if (svcRow.service === 'PAKET') {
+          let sumPrice = 0;
+          for (const p of allRows) {
+            const pieceTmp = Object.assign({}, svcRow, {
+              weight: p.weight,
+              len: p.len,
+              wid: p.wid,
+              hei: p.hei
+            });
+            sumPrice += pricePaketdienst(pieceTmp);
+          }
+          rowPrice = sumPrice;
+        }
+      }
+      // If not Paket (either originally or after conversion), compute price from aggregated consignment
+      if (svcRow.service !== 'PAKET') {
+        const tmp = Object.assign({}, svcRow, {
+          weight: sumReal,
+          len: maxL,
+          wid: maxW,
+          hei: maxH
+        });
+        rowPrice = priceRow(tmp);
+      }
+      // Update UI for aggregated weights, girt, volumetric weight and the calculated price
+      const rowEl = document.querySelector('#row-' + svcRow.id);
+      if (rowEl) {
+        const cellVol = rowEl.querySelector('.cell-vol');
+        const cellGurt = rowEl.querySelector('.cell-gurt');
+        const cellWgt = rowEl.querySelector('.cell-weight');
+        if (cellVol) cellVol.textContent = sumVol ? sumVol.toFixed(2) : '—';
+        if (cellGurt) cellGurt.textContent = (maxL || maxW || maxH) ? gurtmass(maxL, maxW, maxH).toFixed(0) : '—';
+        if (cellWgt) cellWgt.textContent = sumReal ? sumReal.toFixed(0) : '—';
+        const cellTotal = rowEl.querySelector('.cell-total');
+        if (cellTotal) cellTotal.textContent = (cls === 'kein Paket, bitte Stückgut Paket wählen') ? cls : fmt(rowPrice);
+        // Compute and display surcharges based on the aggregated consignment
+        const surchargeList = computeSurcharges(Object.assign({}, svcRow, {
+          weight: sumReal,
+          len: maxL,
+          wid: maxW,
+          hei: maxH
+        }));
+        const surDiv = document.querySelector('#sur-' + svcRow.id);
+        if (surDiv) {
+          surDiv.innerHTML = '';
+          if (surchargeList.length > 0) {
+            surDiv.style.display = 'block';
+            for (const [label, amt] of surchargeList) {
+              const item = document.createElement('div');
+              item.style.display = 'flex';
+              item.style.justifyContent = 'space-between';
+              item.style.gap = '8px';
+              const spanLbl = document.createElement('span');
+              spanLbl.textContent = label;
+              const spanAmt = document.createElement('span');
+              spanAmt.textContent = fmt(amt);
+              item.append(spanLbl, spanAmt);
+              surDiv.append(item);
+            }
+          } else {
+            surDiv.style.display = 'none';
+          }
+        }
+        // Display the automatic adjustment message if present
+        const msgDiv = document.querySelector('#msg-' + svcRow.id);
+        if (msgDiv) {
+          if (svcRow._autoMsg) {
+            msgDiv.textContent = svcRow._autoMsg;
+            msgDiv.style.display = 'block';
+          } else {
+            msgDiv.textContent = '';
+            msgDiv.style.display = 'none';
+          }
+        }
+      }
+      // Update subtotal and surcharges
+      sub += rowPrice;
+      fuel += rowPrice * ((+settings.fuelPercent || 0) / 100);
+      const tollPct = (svcRow.service === 'ON') ? 0 : ((+settings.tollPercent || 0) / 100);
+      toll += rowPrice * tollPct;
+    }
+    // Renumber the chips for service rows
+    let chipIdx = 1;
+    for (const r of rows) {
+      if (!r.pieceOnly) {
+        const chip = document.querySelector(`#row-${r.id} .chip`);
+        if (chip) chip.textContent = chipIdx++;
+      }
+    }
+    // Compute totals
+    const netInc = sub + fuel + toll;
+    const vat = netInc * ((+settings.vatPercent || 0) / 100);
+    const gross = netInc + vat;
+    // Write totals to UI
+    $('#sumNet').textContent = fmt(sub);
+    $('#sumFuel').textContent = fmt(fuel);
+    $('#sumToll').textContent = fmt(toll);
+    $('#sumNetInc').textContent = fmt(netInc);
+    $('#sumVat').textContent = fmt(vat);
+    $('#sumGross').textContent = fmt(gross);
+  };
+
+  // ---------- Rendering ----------
+  function renderRow(r){
+    if (r.pieceOnly) {
+      const trp = el('tr', { id:'row-'+r.id });
+      trp.append(el('td', {}));
+      trp.append(
+        el('td', { colspan:'6' },
+          el('div',{class:'dims'},
+            el('span',{class:'dim-lab'}, 'L[cm]'), numInput('len',''),
+            el('span',{class:'sep'}, '×'),
+            el('span',{class:'dim-lab'}, 'H[cm]'), numInput('hei',''),
+            el('span',{class:'sep'}, '×'),
+            el('span',{class:'dim-lab'}, 'B[cm]'), numInput('wid',''),
+            el('span',{class:'weight-group'}, el('span',{class:'dim-lab'}, 'Gewicht'), numInput('weight','kg'))
+          )
+        )
+      );
+      trp.append(el('td', {}, el('button',{class:'btn danger', onclick:()=>removeRow(r.id)}, 'Löschen')));
+      $('#rows').append(trp);
+      return;
+    }
+
+    const tr = el('tr', { id:'row-'+r.id });
+    const svcSel = el('select', {onchange:e=>{
+        r.service = e.target.value;
+        if (r.service === 'SG_P' || r.service === 'SG_L'){ if (!r.sgTime) r.sgTime = '48'; }
+        updateOptions(); recalcAll();
+      }},
+      el('option',{value:'PAKET'}, 'Paketdienst'),
+      el('option',{value:'ON'},    'OverNight'),
+      el('option',{value:'SG_P'},  'Stückgut Paket'),
+      el('option',{value:'SG_L'},  'Stückgut Palette')
+    );
+    svcSel.value = r.service;
+
+    function numInput(key, ph=''){
+      return el('input',{
+        type:'number', step:'0.01', value:(r[key] ?? ''), placeholder:ph,
+        oninput:e=>{
+          const raw = parseFloat(e.target.value);
+          const val = (!isNaN(raw) && raw > 0) ? Math.ceil(raw) : 0;
+          r[key] = val;
+          e.target.value = val ? String(val) : '';
+          recalcAll();
+        }
+      });
+    }
+
+    const optWrap = el('div', {class:'opts'});
+    function updateOptions(){
+      optWrap.replaceChildren();
+      if (r.service==='PAKET'){
+        // Termin-Auswahl: eine Auswahl ≠ 'NONE' löst automatisch OverNight aus.
+        const termSel = el('select', { onchange: e => {
+            const v = e.target.value;
+            if (v !== 'NONE') {
+              r._pendingOnTime = v;
+            } else {
+              r._pendingOnTime = null;
+            }
+            recalcAll();
+          }},
+          el('option',{value:'NONE', selected:true}, 'kein Termin (Standard)'),
+          el('option',{value:'BY12'}, 'Zustellung bis 12 Uhr'),
+          el('option',{value:'BY10'}, 'Zustellung bis 10 Uhr'),
+          el('option',{value:'BY9'},  'Zustellung bis 9 Uhr')
+        );
+        const termLabel = el('label',{}, termSel, ' Termin (autom. OverNight)');
+        optWrap.append(
+          termLabel,
+          el('label',{}, el('input',{type:'checkbox', checked:r.pkgPrivate, onchange:e=>{r.pkgPrivate=e.target.checked; recalcAll();}}), ' Privatadresse'),
+          el('label',{}, el('input',{type:'checkbox', checked:r.pkgIsland, onchange:e=>{r.pkgIsland=e.target.checked; recalcAll();}}), ' Insel'),
+          el('label',{}, el('input',{type:'checkbox', checked:r.pkgBulky, onchange:e=>{r.pkgBulky=e.target.checked; recalcAll();}}), ' Sperrgut (auto)')
+        );
+      }
+      if (r.service==='ON'){
+        const sel = el('select',{onchange:e=>{r.onTime=e.target.value; recalcAll();}},
+          el('option',{value:'NONE', selected:r.onTime==='NONE'}, 'keine Zeitoption'),
+          el('option',{value:'BY12', selected:r.onTime==='BY12'}, 'Zustellung bis 12 Uhr'),
+          el('option',{value:'BY10', selected:r.onTime==='BY10'}, 'bis 10 Uhr'),
+          el('option',{value:'BY9',  selected:r.onTime==='BY9'},  'bis 9 Uhr')
+        );
+        optWrap.append(sel, el('label',{}, el('input',{type:'checkbox', checked:r.onPrivate, onchange:e=>{r.onPrivate=e.target.checked; recalcAll();}}), ' Privatadresse'));
+      }
+      if (r.service==='SG_P' || r.service==='SG_L'){
+        const sgSel = el('select',{onchange:e=>{ r.sgTime = e.target.value; recalcAll(); }},
+          el('option',{value:'48', selected:r.sgTime==='48'}, '48/72 h'),
+          el('option',{value:'24', selected:r.sgTime==='24'}, '24 h'),
+          el('option',{value:'M12', selected:r.sgTime==='M12'}, 'Mittag (12 Uhr)'),
+          el('option',{value:'T10', selected:r.sgTime==='T10'}, '10 Uhr'),
+          el('option',{value:'T9',  selected:r.sgTime==='T9'},  '9 Uhr')
+        );
+        optWrap.append(
+          sgSel,
+          el('label',{}, el('input',{type:'checkbox', checked:r.sgNotBand, onchange:e=>{r.sgNotBand=e.target.checked; recalcAll();}}), ' nicht bandfähig (auto)'),
+          el('label',{}, el('input',{type:'checkbox', checked:r.sgSperrig, onchange: e => { r.sgSperrig = e.target.checked; recalcAll(); }}), ' sperrig (auto)'),
+          el('label',{}, el('input',{type:'checkbox', checked:r.sgNotStack, onchange: e => { r.sgNotStack = e.target.checked; recalcAll(); }}), ' nicht stapelbar'),
+          el('label',{}, el('input',{type:'checkbox', checked:r.sgPickup, onchange: e => { r.sgPickup = e.target.checked; recalcAll(); }}), ' Abholung anderes Gebiet'),
+          el('label',{}, el('input',{type:'checkbox', checked:r.sgPrivate, onchange: e => { r.sgPrivate = e.target.checked; recalcAll(); }}), ' Privatadresse'),
+          el('label',{}, el('input',{type:'checkbox', checked:r.sgAppointment, onchange: e => { r.sgAppointment = e.target.checked; recalcAll(); }}), ' Terminzustellung (12 Uhr)')
+        );
+      }
+    }
+
+    // Expose updateOptions so it can be called externally (z.B. nach automatischem Service-Wechsel)
+    r._updateOptions = updateOptions;
+
+    // Meldung für automatische Anpassungen
+    const msgDiv = el('div', { id: 'msg-' + r.id, class: 'auto-msg' });
+    const surList = el('div',{class:'surcharges mono muted', id:'sur-'+r.id});
+    const optsCell = el('td',{}, msgDiv, optWrap, surList);
+
+    tr.append(
+      el('td',{}, el('span',{class:'chip'}, rows.length+1)),
+      el('td',{class:'cell-service'}, svcSel),
+
+      /* Werte mit Pill-Hintergrund */
+      el('td',{class:'center'}, el('span',{class:'metric-pill mono cell-weight'}, '—')),
+      el('td',{class:'center'}, el('span',{class:'metric-pill mono cell-gurt'},   '—')),
+      el('td',{class:'center'}, el('span',{class:'metric-pill mono cell-vol'},    '—')),
+
+      optsCell,
+
+      /* Zeilennetto als Pill, rechts ausgerichtet */
+      el('td', {class:'right'}, el('span',{class:'metric-pill mono cell-total'}, fmt(0))),
+
+      el('td',{}, el('div',{class:'row-actions'},
+        el('button',{class:'btn', onclick:()=>{ duplicateRow(r.id); }}, 'Duplizieren'),
+        el('button',{class:'btn danger', onclick:()=>removeRow(r.id)}, 'Löschen')
+      ))
+    );
+    $('#rows').append(tr);
+
+    const tr2 = el('tr', { id: 'row-dim-'+r.id });
+    tr2.append(
+      el('td',{}),
+      el('td', {colspan:'6'},
+        el('div',{class:'dims'},
+          el('span',{class:'dim-lab'}, 'L[cm]'), numInput('len',''),
+          el('span',{class:'sep'}, '×'),
+          el('span',{class:'dim-lab'}, 'H[cm]'), numInput('hei',''),
+          el('span',{class:'sep'}, '×'),
+          el('span',{class:'dim-lab'}, 'B[cm]'), numInput('wid',''),
+          el('span',{class:'weight-group'}, el('span',{class:'dim-lab'}, 'Gewicht'), numInput('weight','kg'))
+        )
+      ),
+      el('td', {colspan:'1'})
+    );
+    $('#rows').append(tr2);
+    updateOptions();
+  }
+
+  function duplicateRow(id){
+    const src = rows.find(x=>x.id===id); if (!src) return;
+    const {id:_, ...rest} = src;
+    addRow({...rest});
+  }
+
+  // ---------- Settings UI (ohne Passwort) ----------
+  const dlg = $('#dlg');
+  $('#btnSettings').onclick = () => { openSettings(); };
+  $('#dlgClose').onclick = () => dlg.close();
+
+  function openSettings(){
+    const f = $('#frm');
+    dlg.showModal();
+    for (const k of Object.keys(DEFAULTS)){
+      const input = f.querySelector(`[name="${k}"]`);
+      if (input) input.value = settings[k];
+    }
+  }
+
+  $('#frm').onsubmit = (e) => {
+    e.preventDefault();
+    const data = new FormData(e.target);
+    for (const [k,v] of data.entries()){
+      if (k === 'currencyLocale') settings[k] = v;
+      else if (k === 'pkgBrackets') settings[k] = v;
+      else settings[k] = +v;
+    }
+    saveSettings();
+    dlg.close();
+  };
+
+  $('#btnDefaults').onclick = () => {
+    settings = { ...DEFAULTS };
+    saveSettings();
+    openSettings();
+  };
+
+  // ---------- Toolbar actions ----------
+  $('#btnAdd').onclick = () => { if (rows.length === 0) addRow(); else addRow({ pieceOnly: true }); };
+  $('#btnClear').onclick = ()=>{
+    if (confirm('Alle Packstücke löschen?')){
+      rows = [];
+      $('#rows').innerHTML = '';
+      recalcAll();
+    }
+  };
+  $('#btnReset').onclick = () => {
+    if (confirm('Einstellungen & Packstücke zurücksetzen?')){
+      localStorage.removeItem('priceCalcSettingsV3');
+      settings = { ...DEFAULTS };
+      rows = [];
+      $('#rows').innerHTML = '';
+      syncPills();
+      recalcAll();
+    }
+  };
+  $('#btnCalc').onclick = () => recalcAll();
+  $('#btnExport').onclick = () => exportPDF();
+
+  // Theme init + button
+  $('#btnTheme').onclick = toggleTheme;
+  applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+  // ---------- Init ----------
+  syncPills();
+  addRow();
+  </script>
+</body>
+</html>

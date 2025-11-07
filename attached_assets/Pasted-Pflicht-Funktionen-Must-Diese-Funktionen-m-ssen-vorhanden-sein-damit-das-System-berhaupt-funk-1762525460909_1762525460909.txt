@@ -1,0 +1,87 @@
+Pflicht-Funktionen („Must“)
+
+Diese Funktionen müssen vorhanden sein, damit das System überhaupt funktioniert und den operativen Betrieb sichert:
+
+Auftrags-/Sendungserfassung
+
+Erfassung von Sendungen (Kunde, Absender, Empfänger, Gewicht, Maße, Volumen, Serviceart)
+
+Integration/Import von Aufträgen (CSV/Excel, API)
+
+Kundenschnittstelle (Webportal, App)
+
+Referenz- & Auftragsnummern-Logik
+--> Ohne Erfassung kein Prozess.
+
+** Fahrzeug-/Fahrer-/Flottenmanagement**
+
+Stammdaten Fahrzeug (Kennzeichen, Typ, Kapazität, Verbrauch)
+
+Fahrer-Stammdaten (Fahrerkarte, Qualifikationen, Verfügbarkeit)
+
+Zuordnung Fahrzeuge/Fahrer zu Touren
+--> Zentral für KEP.
+
+** Touren‐ und Dispositionsplanung**
+
+Erstellung von Touren (Auftrag → Fahrzeug → Fahrer)
+
+Kapazitätsprüfung (Gewicht, Volumen, Fahrzeug)
+
+Zeitfenster/Zustellfenster (z. B. bis 10 Uhr)
+--> Essenziell für termingerechte Lieferung.
+
+Routen‐ bzw. Streckenoptimierung
+
+Optimierung nach Kosten, Zeit, Distanz, Fahrzeugtyp
+
+Dynamische Anpassung bei Verkehrsänderungen
+--> Muss effizient sein, sonst wird’s teuer.
+
+Echtzeit‐Ortung & Sendungsverfolgung
+
+GPS Tracking von Fahrzeugen/Sendungen
+
+Statusupdates (Abholung, unterwegs, ausgeliefert)
+
+Anzeige für Disposition und Kunde
+--> Transparenz = Wettbewerbsfaktor.
+
+Zustellnachweis / Proof of Delivery (POD)
+
+Digitale Unterschrift oder Foto beim Empfänger
+
+Zeit- und ortsbezogene Erfassung
+--> Rechtlich und für Qualität wichtig.
+
+** Rechnungsstellung / Faktura‐Modul**
+
+Rechnungen erzeugen, automatisch aus Sendungsdaten
+
+Tarife (Gewicht, Volumen, Serviceart), Zuschläge (z. B. Insel, Nacht)
+
+Zahlungsbedingungen, Mahnwesen
+--> Ohne Geld kein Geschäft.
+
+Kunden- & Empfängerkontakte / Stammdatenverwaltung
+
+Kundenstamm, Empfängerstamm, Preisvereinbarungen
+
+Konditionen pro Kunde/Rahmenvertrag
+--> Professioneller Betrieb.
+
+** Schnittstellen & Integration**
+
+ERP/WMS/CRM Integration
+
+API/Web-Hooks
+
+Carrier/Spediteur‐Schnittstellen (Labeldruck, EDI)
+--> Damit einzelne Systeme nicht isoliert arbeiten.
+
+Berichte & Kennzahlen (KPI) Basis
+
+Auswertung von Tourkosten, Auslastung, Lieferzeiten
+
+Offene-Posten, Rechnungsstatus
+--> Steuerung ohne Datenblindheit.

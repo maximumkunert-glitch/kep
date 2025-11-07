@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PandaMatix Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #334155; }
+    .login-overlay {
+      position: fixed; z-index: 99; inset: 0; background: rgba(30,70,123,0.13);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-box {
+      background: #fff; border-radius: 16px; box-shadow: 0 2px 24px 0 #1e467b30;
+      padding: 38px 28px 27px 28px; min-width: 320px; max-width: 92vw; display: flex; flex-direction: column; align-items: center; gap: 19px;
+    }
+    .login-box h2 { color: #184573; font-size: 1.19em; margin-bottom: 7px; }
+    .login-box input[type="text"], .login-box input[type="password"] {
+      font-size: 1.08em; padding: 9px 15px; border-radius: 8px; border: 1.3px solid #b9cbe6; width: 230px; margin-bottom: 10px; outline: none; transition: border 0.18s; background: #f8fafc; color: #184573;
+    }
+    .login-box input:focus { border: 1.3px solid #1e467b; background: #f4f7fd; }
+    .login-box button {
+      font-size: 1.01em; padding: 10px 29px; border-radius: 8px; border: none; background: #1e467b; color: #fff; font-weight: 600; cursor: pointer; box-shadow: 0 2px 10px #1e467b29; transition: background 0.14s, color 0.13s;
+    }
+    .login-box button:hover { background: #2262ae; }
+
+    .main-layout { display: flex; height: 100vh; }
+    .sidebar {
+      width: 260px; background: linear-gradient(135deg, #1e467b 0%, #2262ae 100%); color: white;
+      display: flex; flex-direction: column; box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+    }
+    .sidebar-list { flex: 1; padding: 20px 0; }
+    .sidebar-btn {
+      width: 100%; background: transparent; border: none; color: white; padding: 16px 24px;
+      display: flex; align-items: center; gap: 14px; font-size: 15px; cursor: pointer;
+      transition: all 0.2s ease; text-align: left;
+    }
+    .sidebar-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .sidebar-btn.active { background: rgba(255, 255, 255, 0.2); font-weight: 600; }
+    .sidebar-icon { font-size: 18px; min-width: 20px; }
+    .sidebar-sep { height: 1px; background: rgba(255, 255, 255, 0.2); margin: 20px 24px; }
+    .logout-btn {
+      background: rgba(255, 255, 255, 0.1); border: none; color: white; padding: 12px 24px;
+      font-size: 14px; cursor: pointer; transition: background 0.2s;
+    }
+    .logout-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .container { flex: 1; padding: 30px; overflow-y: auto; max-width: calc(100vw - 260px); }
+    .container h1 { color: #1e467b; font-size: 2.2em; margin-bottom: 25px; font-weight: 700; }
+    
+    /* Notification styles */
+    #notification { margin-bottom: 20px; }
+    .notification { padding: 12px 16px; border-radius: 8px; font-weight: 500; }
+    .notification.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .notification.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+    /* Form styles */
+    form input, form select, form textarea {
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 14px; background: white; width: 100%;
+    }
+    form input:focus, form select:focus, form textarea:focus {
+      outline: none; border-color: #1e467b; box-shadow: 0 0 0 3px rgba(30, 70, 123, 0.1);
+    }
+    .row-half { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 16px; }
+    .row-half > div { display: flex; flex-direction: column; gap: 10px; }
+    
+    /* Button styles */
+    button { cursor: pointer; border: none; border-radius: 6px; font-weight: 500; transition: all 0.2s; }
+    .btn-small { padding: 6px 12px; font-size: 13px; background: #1e467b; color: white; }
+    .btn-small:hover { background: #2262ae; transform: translateY(-1px); }
+    .btn-danger { background: #dc3545; color: white; padding: 6px 12px; font-size: 13px; }
+    .btn-danger:hover { background: #c82333; transform: translateY(-1px); }
+    .btn-add-pack { background: #28a745; color: white; padding: 8px 16px; margin-top: 10px; }
+    .btn-add-pack:hover { background: #218838; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3); }
+
+    /* Form submit button hover effect */
+    button[type="submit"]:hover {
+      background: linear-gradient(135deg, #2262ae 0%, #2b74c7 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(30, 70, 123, 0.4);
+    }
+
+    /* Table styles */
+    .table-wrap { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; font-weight: 600; color: #475569; }
+    tbody tr:hover { background: #f8fafc; }
+    
+    /* Status chips */
+    .chip {
+      display: inline-block; padding: 4px 8px; border-radius: 12px; font-size: 12px;
+      font-weight: 500; margin-right: 4px;
+    }
+    .status-offen { background: #fee2e2; color: #991b1b; }
+    .status-unterwegs { background: #fef3c7; color: #92400e; }
+    .status-zugestellt { background: #d1fae5; color: #065f46; }
+    .status-abgeholt { background: #dbeafe; color: #1e40af; }
+
+    /* Filter bar */
+    .filter-bar {
+      background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    }
+    .filter-bar select, .filter-bar input { min-width: 150px; }
+
+    /* Modal styles */
+    .packstuecke-modal {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .packstuecke-modal-content {
+      background: white; border-radius: 12px; padding: 24px; max-width: 600px; max-height: 80vh;
+      overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .close-modal {
+      background: #f1f5f9; border: none; border-radius: 6px; padding: 8px 12px;
+      float: right; cursor: pointer; font-size: 16px;
+    }
+    .close-modal:hover { background: #e2e8f0; }
+
+    /* Weight panel */
+    .gewicht-over { background: #fef2f2 !important; }
+    .gewicht-ok { background: #f0fdf4 !important; }
+
+    /* Search styles for Fahrtenbuch */
+    .search-container {
+      background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .search-input {
+      padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 8px;
+      font-size: 16px; width: 100%; max-width: 400px;
+    }
+    .search-input:focus {
+      border-color: #1e467b; outline: none; box-shadow: 0 0 0 3px rgba(30, 70, 123, 0.1);
+    }
+    .search-results {
+      background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      min-height: 200px;
+    }
+    .search-result-item {
+      padding: 16px; border-bottom: 1px solid #e2e8f0; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .search-result-item:hover { background: #f8fafc; }
+    .search-result-item:last-child { border-bottom: none; }
+    
+    /* Archive styles */
+    .archive-date-header {
+      background: #1e467b; color: white; padding: 12px 16px; margin: 20px 0 0 0;
+      border-radius: 8px 8px 0 0; font-weight: 600;
+    }
+    .archive-section {
+      background: white; border-radius: 0 0 8px 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="login-overlay" class="login-overlay" style="display:none;">
+    <form class="login-box" id="login-form" autocomplete="off" onsubmit="return false;">
+      <h2>🔐 Login — Disponenten Dashboard</h2>
+      <input type="text" id="login-username" placeholder="Benutzername" autocomplete="username" />
+      <input type="password" id="login-password" placeholder="Passwort" autocomplete="current-password" />
+      <button type="submit">Login</button>
+      <div id="login-error" style="color:#d52036;margin-top:2px;font-size:0.97em;display:none;"></div>
+    </form>
+  </div>
+
+  <div class="main-layout" id="main-layout" style="display:none;">
+    <nav class="sidebar">
+      <div class="sidebar-list">
+        <button class="sidebar-btn active" id="sidebar-dashboard" onclick="activateSidebar('dashboard')">
+          <span class="sidebar-icon" style="font-size:1.47em;">🐼</span>
+          <span class="sidebar-label">Dashboard</span>
+        </button>
+        <button class="sidebar-btn" id="sidebar-map" onclick="activateSidebar('map')">
+          <span class="sidebar-icon">🗺️</span>
+          <span class="sidebar-label">Live-Karte</span>
+        </button>
+        <button class="sidebar-btn" id="sidebar-emails" onclick="activateSidebar('emails')">
+          <span class="sidebar-icon">✉️</span>
+          <span class="sidebar-label">E-Mails</span>
+        </button>
+        <button class="sidebar-btn" id="sidebar-archive" onclick="activateSidebar('archive')">
+          <span class="sidebar-icon">📋</span>
+          <span class="sidebar-label">Archiv</span>
+        </button>
+        <button class="sidebar-btn" id="sidebar-fahrtenbuch" onclick="activateSidebar('fahrtenbuch')">
+          <span class="sidebar-icon">📖</span>
+          <span class="sidebar-label">Fahrtenbuch</span>
+        </button>
+      </div>
+      <div class="sidebar-sep"></div>
+      <button class="logout-btn" onclick="logoutDashboard()">Logout</button>
+    </nav>
+
+    <!-- Dashboard Container -->
+    <div class="container" id="dashboard-container" style="display:block;">
+      <h1>🚚 PandaMatix <span style="font-size:0.7em;color:#888;">by Max</span></h1>
+      <div id="notification"></div>
+      <div id="fahrer-gewicht-panel"></div>
+      <div id="filter-bar"></div>
+      <div id="auftrag-table-wrap" class="table-wrap">
+        <table id="auftrag-table"></table>
+      </div>
+      <div id="auftrag-form"></div>
+      <div id="modal-root"></div>
+    </div>
+
+    <!-- E-Mail Container -->
+    <div class="container" id="emails-container" style="display:none;">
+      <h1>✉️ E-Mails</h1>
+      <div class="mail-legend">Legende: <span style="background:#eafcec;padding:2px 6px;border-radius:6px;">importiert</span> / <span style="background:#ffecec;padding:2px 6px;border-radius:6px;">nicht importiert</span></div>
+      <div class="filter-bar">
+        <input id="mail-search" type="text" placeholder="Suche Absender/Betreff…" style="width:220px">
+        <button id="mail-reload" type="button">Neu laden</button>
+      </div>
+      <div id="mail-table-wrap" class="table-wrap">
+        <table id="mail-table"></table>
+      </div>
+    </div>
+
+    <!-- Archiv Container -->
+    <div class="container" id="archive-container" style="display:none;">
+      <h1>📋 Archiv</h1>
+      <div class="filter-bar">
+        <input id="archive-search" type="text" placeholder="Suche im Archiv..." style="width:300px">
+        <select id="archive-date-filter">
+          <option value="alle">Alle Tage</option>
+          <option value="heute">Heute</option>
+          <option value="gestern">Gestern</option>
+          <option value="letzte-woche">Letzte Woche</option>
+          <option value="letzter-monat">Letzter Monat</option>
+        </select>
+        <button onclick="fetchArchive()">Aktualisieren</button>
+      </div>
+      <div id="archive-content">
+        <p style="color:#888;text-align:center;padding:40px;">Archiv wird geladen...</p>
+      </div>
+    </div>
+
+    <!-- Fahrtenbuch Container -->
+    <div class="container" id="fahrtenbuch-container" style="display:none;">
+      <h1>📖 Fahrtenbuch</h1>
+      <div class="search-container">
+        <h3 style="margin-bottom:10px;">Suche</h3>
+        <input 
+          id="fahrtenbuch-search" 
+          type="text" 
+          class="search-input"
+          placeholder="Suche nach Auftrag-ID, Fahrer, Fahrzeug, Adresse..."
+          oninput="searchFahrtenbuch(this.value)"
+        >
+      </div>
+      <div id="fahrtenbuch-results" class="search-results">
+        <p style="color:#888;text-align:center;padding:40px;">Geben Sie einen Suchbegriff ein...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal für E-Mail Import -->
+  <div id="email-import-modal" class="packstuecke-modal" style="display:none;">
+    <div class="packstuecke-modal-content">
+      <button class="close-modal" onclick="closeEmailImport()">&times;</button>
+      <h3 style="font-size:1.07em;margin:0 0 12px 0;">📥 Auftrag aus E-Mail übernehmen</h3>
+      <div id="email-import-body">
+        <div>
+          <div class="row-half">
+            <div>
+              <label>Absender Name</label>
+              <input id="imp_absender_name" placeholder="Absender Name">
+              <label>Absender Straße</label>
+              <input id="imp_absender_strasse" placeholder="Straße Hausnr.">
+              <label>Absender Ort, Land</label>
+              <input id="imp_absender_ort" placeholder="PLZ Ort, Land">
+            </div>
+            <div>
+              <label>Empfänger Name</label>
+              <input id="imp_empfaenger_name" placeholder="Empfänger Name">
+              <label>Empfänger Straße</label>
+              <input id="imp_empfaenger_strasse" placeholder="Straße Hausnr.">
+              <label>Empfänger Ort, Land</label>
+              <input id="imp_empfaenger_ort" placeholder="PLZ Ort, Land">
+            </div>
+          </div>
+          <div class="row-half">
+            <div>
+              <label>ID</label>
+              <input id="imp_id" placeholder="Auftrag-ID" type="number">
+              <label>Art</label>
+              <select id="imp_art"><option>Abholung</option><option>Lieferung</option></select>
+              <label>Status</label>
+              <select id="imp_status"><option>offen</option><option>unterwegs</option><option>zugestellt</option><option>abgeholt</option></select>
+            </div>
+            <div>
+              <label>Fahrer</label>
+              <select id="imp_fahrer"><option value="">-</option><option>40</option><option>41</option><option>42</option><option>43</option><option>44</option><option>45</option></select>
+              <label>Fahrzeug</label>
+              <select id="imp_fahrzeug"><option value="">-</option><option>PK 11</option><option>PK 12</option><option>PK119</option><option>PK120</option><option>PK500</option></select>
+            </div>
+          </div>
+          <div class="row-half">
+            <div>
+              <label>Abholtermin</label>
+              <input id="imp_abholtermin" type="datetime-local">
+              <label>Liefertermin</label>
+              <input id="imp_liefertermin" type="datetime-local">
+            </div>
+            <div>
+              <label>Notiz</label>
+              <textarea id="imp_notiz" rows="3" placeholder="Notizen..."></textarea>
+              <label><input type="checkbox" id="imp_ladenliefern"> Laden/Liefern</label>
+            </div>
+          </div>
+          <div>
+            <h4>Packstücke</h4>
+            <div id="imp_packs"></div>
+            <button type="button" class="btn-add-pack" onclick="addImpPack()">+ Packstück</button>
+          </div>
+        </div>
+        <div style="margin-top:20px;text-align:right;">
+          <button class="btn-small" onclick="confirmEmailImport()">Anlegen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ===== Lokale Flags/History (nur HTML-seitig) ===== */
+    const STATUS_HISTORY_KEY  = 'panda_status_history_v1';
+    const LL_FLAG_KEY         = 'panda_ladenliefern_flags_v1';
+    const LL_SWITCHED_KEY     = 'panda_ladenliefern_switched_v1';
+    const IMPORTED_MAIL_KEY   = 'panda_imported_mail_ids_v1';
+    const ARCHIVE_KEY         = 'panda_archive_v1';
+
+    function loadJSON(key, def={}){ try{ return JSON.parse(localStorage.getItem(key)||JSON.stringify(def)); }catch{ return def; } }
+    function saveJSON(key, obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+
+    function getHistory(){ return loadJSON(STATUS_HISTORY_KEY, {}); }
+    function pushHistory(id, from, to){
+      if(!id) return;
+      const h=getHistory();
+      (h[id] ||= []).push({ at: new Date().toISOString(), from: String(from||''), to: String(to||'') });
+      saveJSON(STATUS_HISTORY_KEY, h);
+    }
+    function getHistoryList(id){ const h=getHistory(); return h[id]||[]; }
+
+    function getLLFlags(){ return loadJSON(LL_FLAG_KEY, {}); }
+    function setLLFlag(id, val){ const f = getLLFlags(); if(val) f[id]=true; else delete f[id]; saveJSON(LL_FLAG_KEY, f); }
+    function isLL(id){ const f=getLLFlags(); return !!f[id]; }
+
+    function getSwitched(){ return loadJSON(LL_SWITCHED_KEY, {}); }
+    function markSwitched(id){ const s=getSwitched(); s[id]=true; saveJSON(LL_SWITCHED_KEY, s); }
+    function wasSwitched(id){ const s=getSwitched(); return !!s[id]; }
+
+    function getImportedMailMap(){ return loadJSON(IMPORTED_MAIL_KEY, {}); }
+    function isMailImported(mid){ const m=getImportedMailMap(); return !!m[mid]; }
+    function markMailImported(mid){ const m=getImportedMailMap(); m[mid]=true; saveJSON(IMPORTED_MAIL_KEY, m); }
+    function unmarkMailImported(mid){ const m=getImportedMailMap(); delete m[mid]; saveJSON(IMPORTED_MAIL_KEY, m); }
+
+    // Archiv-Funktionen
+    function getArchiveData(){ return loadJSON(ARCHIVE_KEY, {}); }
+    function saveArchiveData(data){ saveJSON(ARCHIVE_KEY, data); }
+    
+    function moveToArchive(auftrag) {
+      const archive = getArchiveData();
+      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+      if (!archive[today]) archive[today] = [];
+      
+      // Prüfen ob schon im Archiv
+      const exists = archive[today].some(a => a.id === auftrag.id);
+      if (!exists) {
+        archive[today].push({...auftrag, archived_at: new Date().toISOString()});
+        saveArchiveData(archive);
+      }
+    }
+
+    // Auto-Archivierung um 23:59 Uhr
+    function scheduleAutoArchive() {
+      const now = new Date();
+      const nextMidnight = new Date();
+      nextMidnight.setDate(nextMidnight.getDate() + 1);
+      nextMidnight.setHours(23, 59, 0, 0);
+      
+      const timeUntilMidnight = nextMidnight - now;
+      
+      setTimeout(() => {
+        performAutoArchive();
+        // Nächste Archivierung für den nächsten Tag planen
+        scheduleAutoArchive();
+      }, timeUntilMidnight);
+    }
+
+    async function performAutoArchive() {
+      try {
+        const res = await fetch("/api/alle-auftraege");
+        const auftraege = await res.json();
+        
+        // Aufträge mit Status 'zugestellt' oder 'abgeholt' archivieren
+        const toArchive = auftraege.filter(a => 
+          a.status === 'zugestellt' || a.status === 'abgeholt'
+        );
+        
+        toArchive.forEach(auftrag => moveToArchive(auftrag));
+        
+        if (toArchive.length > 0) {
+          console.log(`${toArchive.length} Aufträge automatisch archiviert`);
+        }
+      } catch (error) {
+        console.error('Auto-Archivierung fehlgeschlagen:', error);
+      }
+    }
+
+    // --- LOGIN LOGIK ---
+    function checkLogin() {
+      const isLoggedIn = localStorage.getItem('panda_dashboard_login') === 'yes';
+      document.getElementById('main-layout').style.display = isLoggedIn ? 'flex' : 'none';
+      document.getElementById('login-overlay').style.display = isLoggedIn ? 'none' : 'flex';
+    }
+    function logoutDashboard() {
+      localStorage.removeItem('panda_dashboard_login');
+      setTimeout(() => window.location.reload(), 80);
+    }
+    document.getElementById('login-form').onsubmit = function(e) {
+      e.preventDefault();
+      const user = document.getElementById('login-username').value.trim();
+      const pass = document.getElementById('login-password').value;
+      if (user === "Panda" && pass === "Panda2025") {
+        localStorage.setItem('panda_dashboard_login', 'yes');
+        checkLogin();
+        setTimeout(init, 10);
+      } else {
+        const err = document.getElementById('login-error');
+        err.textContent = "Falscher Benutzername oder Passwort!";
+        err.style.display = "block";
+      }
+      return false;
+    };
+    checkLogin();
+
+    // --- SIDEBAR ACTIVE LOGIK + MAP ---
+    function activateSidebar(key) {
+      // Spezialbehandlung für Live-Karte: nur Fenster öffnen, Seite nicht wechseln
+      if(key === 'map') {
+        window.open("/live-map.html", "_blank");
+        return; // Früher Ausstieg, keine Änderung der aktuellen Seite
+      }
+      
+      // Alle Buttons deaktivieren
+      document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('active'));
+      
+      // Alle Container verstecken
+      document.getElementById('dashboard-container').style.display = 'none';
+      document.getElementById('emails-container').style.display = 'none';
+      document.getElementById('archive-container').style.display = 'none';
+      document.getElementById('fahrtenbuch-container').style.display = 'none';
+
+      // Entsprechenden Button aktivieren und Container zeigen
+      if(key === 'dashboard') {
+        document.getElementById('sidebar-dashboard').classList.add('active');
+        document.getElementById('dashboard-container').style.display = 'block';
+      }
+      else if(key === 'emails') {
+        document.getElementById('sidebar-emails').classList.add('active');
+        document.getElementById('emails-container').style.display = 'block';
+        fetchEmails();
+      }
+      else if(key === 'archive') {
+        document.getElementById('sidebar-archive').classList.add('active');
+        document.getElementById('archive-container').style.display = 'block';
+        fetchArchive();
+      }
+      else if(key === 'fahrtenbuch') {
+        document.getElementById('sidebar-fahrtenbuch').classList.add('active');
+        document.getElementById('fahrtenbuch-container').style.display = 'block';
+      }
+    }
+
+    // --- DASHBOARD CODE ---
+    let auftraege = [];
+    let filter = { status: "alle", fahrer: "alle", suche: "", date: "alle" };
+    const fahrzeuge = ["PK 11", "PK 12", "PK119", "PK120", "PK500"];
+    const fahrerListe = ["",40,41,42,43,44,45];
+    let editingId = null;
+
+    const fahrzeugMaxWeight = { "PK 11": 1335, "PK 12": 620, "PK119": 620, "PK120": 915, "PK500": 800 };
+    const fahrzeugMasse = {
+      "PK 11":  "380(440)x140(165)x198cm",
+      "PK 12":  "140(220)x122x102cm",
+      "PK119":  "180(286)x122x102cm",
+      "PK120":  "422x210x251cm",
+      "PK500":  "260(380)x136(170)x163cm"
+    };
+    let packstueckeCache = {};
+    let lastAuftraegeById = {};
+
+    function todayISO() { let d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); d.setHours(0,0,0,0); return d.toISOString().slice(0,10); }
+    function tomorrowISO(){ let d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); d.setHours(0,0,0,0); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10); }
+
+    function showNote(msg, type="success", timeout=2300) {
+      const div = document.getElementById('notification');
+      div.innerHTML = `<div class="notification ${type}">${msg}</div>`;
+      if (timeout) setTimeout(() => div.innerHTML = '', timeout);
+    }
+
+    function renderFilterBar() {
+      let selected = (v) => filter.date === v ? ' selected' : '';
+      document.getElementById('filter-bar').innerHTML = `
+      <div class="filter-bar">
+        <select id="filter-status" onchange="updateFilter('status', this.value)">
+          <option value="alle"${filter.status === 'alle' ? ' selected' : ''}>Alle Status</option>
+          <option value="offen"${filter.status === 'offen' ? ' selected' : ''}>Offen</option>
+          <option value="unterwegs"${filter.status === 'unterwegs' ? ' selected' : ''}>Unterwegs</option>
+          <option value="zugestellt"${filter.status === 'zugestellt' ? ' selected' : ''}>Zugestellt</option>
+          <option value="abgeholt"${filter.status === 'abgeholt' ? ' selected' : ''}>Abgeholt</option>
+        </select>
+        <select id="filter-fahrer" onchange="updateFilter('fahrer', this.value)">
+          <option value="alle"${filter.fahrer === 'alle' ? ' selected' : ''}>Alle Fahrer</option>
+          ${fahrerListe.filter(f=>f!=="").map(f=>`<option value="${f}"${filter.fahrer==f?" selected":""}>${f}</option>`).join("")}
+        </select>
+        <select id="filter-date" onchange="updateFilter('date', this.value)">
+          <option value="alle"${selected("alle")}>Alle Termine</option>
+          <option value="heute"${selected("heute")}>Heute</option>
+          <option value="morgen"${selected("morgen")}>Morgen</option>
+        </select>
+        <input type="text" id="filter-search" placeholder="Suche..." value="${filter.suche}" 
+               oninput="updateFilter('suche', this.value)" style="width:200px;">
+      </div>
+      `;
+    }
+
+    function updateFilter(key, value) {
+      filter[key] = value;
+      renderTable();
+    }
+
+    function renderTable() {
+      let filtered = auftraege.filter(a => {
+        if (filter.status !== "alle" && a.status !== filter.status) return false;
+        if (filter.fahrer !== "alle" && a.fahrer_nummer != filter.fahrer) return false;
+        if (filter.date === "heute") {
+          let today = todayISO();
+          if (!(a.abholtermin?.startsWith(today) || a.liefertermin?.startsWith(today))) return false;
+        }
+        if (filter.date === "morgen") {
+          let tomorrow = tomorrowISO();
+          if (!(a.abholtermin?.startsWith(tomorrow) || a.liefertermin?.startsWith(tomorrow))) return false;
+        }
+        if (filter.suche) {
+          let search = filter.suche.toLowerCase();
+          let searchText = `${a.absender_name||''} ${a.empfaenger_name||''} ${a.absender_strasse||''} ${a.empfaenger_strasse||''} ${a.notiz||''} ${a.id||''}`.toLowerCase();
+          if (!searchText.includes(search)) return false;
+        }
+        return true;
+      });
+
+      let tbody = "";
+      if (filtered.length === 0) {
+        tbody = `<tr><td colspan="11" style="text-align:center;color:#888;">Keine Aufträge gefunden</td></tr>`;
+      } else {
+        filtered.forEach(a => {
+          tbody += editingId === a.id ? editRow(a) : normalRow(a);
+        });
+      }
+
+      document.getElementById('auftrag-table').innerHTML = `
+      <thead>
+        <tr>
+          <th>ID</th><th>Absender</th><th>Empfänger</th><th>Art</th><th>Abholtermin</th><th>Liefertermin</th>
+          <th>Status</th><th>Fahrer</th><th>Fahrzeug</th><th>Packstücke</th><th>Notiz</th><th>Aktionen</th>
+        </tr>
+      </thead>
+      <tbody>${tbody}</tbody>
+      `;
+    }
+
+    function normalRow(a) {
+      let typ = (a.art || "Abholung").toLowerCase();
+      return `
+        <tr class="type-${typ}">
+          <td style="font-weight:600;">${a.id}</td>
+          <td>${(a.absender_name||"")}<br><span class="mini">${(a.absender_strasse||"")}${a.absender_strasse?', ':''}${(a.absender_ort_land||"")}</span></td>
+          <td>${(a.empfaenger_name||"")}<br><span class="mini">${(a.empfaenger_strasse||"")}${a.empfaenger_strasse?', ':''}${(a.empfaenger_ort_land||"")}</span></td>
+          <td><span class="chip">${a.art||"Abholung"}</span>${isLL(a.id)?'<span class="chip">Laden/Liefern</span>':''}</td>
+          <td>${renderTerminDatum(a.abholtermin)}</td>
+          <td>${renderTerminDatum(a.liefertermin)}</td>
+          <td><span class="chip status-${a.status||'offen'}">${a.status||"offen"}</span></td>
+          <td>${a.fahrer_nummer||"-"}</td>
+          <td>${a.fahrzeug||"-"}</td>
+          <td><button class="btn-small" onclick="openPackstueckeModal(${a.id})">Packstücke</button></td>
+          <td>${a.notiz||""}</td>
+          <td>
+            <button class="btn-small" onclick="startEdit(${a.id})">Bearbeiten</button>
+            <button class="btn-small" onclick="openHistory(${a.id})">Historie</button>
+            <button class="btn-danger" onclick="deleteAuftrag(${a.id})">Löschen</button>
+          </td>
+        </tr>
+      `;
+    }
+
+    function editRow(a) {
+      let typ = (a.art || "Abholung").toLowerCase();
+      return `
+        <tr class="type-${typ}">
+          <td>
+            <input type="number" id="edit_id" value="${a.id}" style="width:80px;font-weight:600;" 
+                   title="Auftrag-ID ändern">
+            <div style="font-size:10px;color:#666;">ID ändern möglich</div>
+          </td>
+          <td><input type="text" id="edit_absender_name" value="${a.absender_name||""}" style="width:160px;"><br>
+              <input type="text" id="edit_absender_strasse" value="${a.absender_strasse||""}" style="width:160px;">
+              <br><input type="text" id="edit_absender_ort_land" value="${a.absender_ort_land||""}" style="width:160px;">
+          </td>
+          <td><input type="text" id="edit_empfaenger_name" value="${a.empfaenger_name||""}" style="width:160px;"><br>
+              <input type="text" id="edit_empfaenger_strasse" value="${a.empfaenger_strasse||""}" style="width:160px;">
+              <br><input type="text" id="edit_empfaenger_ort_land" value="${a.empfaenger_ort_land||""}" style="width:160px;">
+          </td>
+          <td>
+            <select id="edit_art">
+              <option value="Abholung"${a.art==="Abholung"?" selected":""}>Abholung</option>
+              <option value="Lieferung"${a.art==="Lieferung"?" selected":""}>Lieferung</option>
+            </select>
+            <div class="mini" style="margin-top:4px;">
+              <label><input type="checkbox" id="edit_ladenliefern"${isLL(a.id)?' checked':''}> Laden/Liefern</label>
+            </div>
+          </td>
+          <td>
+            <input type="datetime-local" id="edit_abholtermin" value="${a.abholtermin ? a.abholtermin.slice(0,16) : ""}" style="width:160px;">
+          </td>
+          <td>
+            <input type="datetime-local" id="edit_liefertermin" value="${a.liefertermin ? a.liefertermin.slice(0,16) : ""}" style="width:160px;">
+          </td>
+          <td>
+            <select id="edit_status">
+              <option value="offen"${a.status==="offen"?" selected":""}>offen</option>
+              <option value="unterwegs"${a.status==="unterwegs"?" selected":""}>unterwegs</option>
+              <option value="zugestellt"${a.status==="zugestellt"?" selected":""}>zugestellt</option>
+              <option value="abgeholt"${a.status==="abgeholt"?" selected":""}>abgeholt</option>
+            </select>
+          </td>
+          <td>
+            <select id="edit_fahrer">
+              <option value="">-</option>
+              ${fahrerListe.filter(f=>f!=="").map(f=>`<option value="${f}"${a.fahrer_nummer==f?" selected":""}>${f}</option>`).join("")}
+            </select>
+          </td>
+          <td>
+            <select id="edit_fahrzeug">
+              <option value="">-</option>
+              ${fahrzeuge.map(fz=>`<option value="${fz}"${a.fahrzeug==fz?" selected":""}>${fz}</option>`).join("")}
+            </select>
+          </td>
+          <td><button class="btn-small" onclick="openPackstueckeModal(${a.id})">Packstücke</button></td>
+          <td><input type="text" id="edit_notiz" value="${a.notiz||""}" style="width:140px;"></td>
+          <td>
+            <button class="btn-small" onclick="saveEdit(${a.id})">Speichern</button>
+            <button class="btn-danger" onclick="cancelEdit()">Abbrechen</button>
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderTerminDatum(date) {
+      if (!date) return "-";
+      let d = new Date(date);
+      let datum = d.toLocaleDateString("de-DE");
+      let zeit = d.toLocaleTimeString("de-DE", {hour:"2-digit",minute:"2-digit"});
+      return `<div><span style="font-weight:600">${datum}</span><br>${zeit}</div>`;
+    }
+
+    function renderFahrerGewichtPanel() {
+      let fahrzeugGewichte = {};
+      auftraege.forEach(a => {
+        if (!a.fahrzeug || a.status === "zugestellt") return;
+        if (!fahrzeugGewichte[a.fahrzeug]) fahrzeugGewichte[a.fahrzeug] = { gewicht: 0 };
+        let packs = packstueckeCache[a.id] || [];
+        let gewicht = packs.reduce((sum, p) => sum + (parseFloat(p.gewicht) || 0), 0);
+        fahrzeugGewichte[a.fahrzeug].gewicht += gewicht;
+      });
+
+      let html = `
+        <table style="width:100%;max-width:600px;margin-bottom:20px;background:white;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="padding:12px;text-align:left;">Fahrzeug</th>
+              <th style="padding:12px;text-align:left;">Aktuelle Zuladung (kg)</th>
+              <th style="padding:12px;text-align:left;">Max. Zuladung (kg)</th>
+              <th style="padding:12px;text-align:left;">Maße (LxBxH)</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      let found = false;
+      for (let fz of fahrzeuge) {
+        if (!fahrzeugGewichte[fz]) continue;
+        found = true;
+        let gesamt = fahrzeugGewichte[fz].gewicht;
+        let max = fahrzeugMaxWeight[fz] || "-";
+        let over = (typeof max === "number" && gesamt > max);
+        let masse = fahrzeugMasse[fz] || "-";
+        html += `
+          <tr class="${over ? 'gewicht-over' : 'gewicht-ok'}">
+            <td style="padding:12px;">${fz}</td>
+            <td style="padding:12px;">${gesamt.toLocaleString("de-DE", {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+            <td style="padding:12px;">${(typeof max === "number") ? max : "-"}</td>
+            <td style="padding:12px;">${masse}</td>
+          </tr>
+        `;
+      }
+      if (!found) {
+        html += `<tr><td colspan="4" style="color:#999;padding:12px;text-align:center;">Kein Fahrzeug mit aktivem Auftrag im aktuellen Filter.</td></tr>`;
+      }
+      html += `</tbody></table>`;
+      document.getElementById('fahrer-gewicht-panel').innerHTML = html;
+    }
+
+    /* ===== Auto-Refresh steuern (beim Bearbeiten pausieren) ===== */
+    let refreshTimer = null;
+    let refreshPaused = false;
+    function startAutoRefresh(){
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(()=>{ if(!refreshPaused) fetchAuftraege(); }, 10000);
+    }
+    function pauseAutoRefresh(){ refreshPaused = true; }
+    function resumeAutoRefresh(){ refreshPaused = false; }
+
+    function startEdit(id) { editingId = id; pauseAutoRefresh(); renderTable(); }
+    function cancelEdit() { editingId = null; resumeAutoRefresh(); fetchAuftraege(); }
+
+    async function saveEdit(id) {
+      const new_id = getVal("edit_id"); // Neue oder geänderte ID
+      
+      let data = {
+        id,
+        new_id: (new_id && new_id != id) ? new_id : null, // Nur senden wenn geändert
+        absender_name: getVal("edit_absender_name"),
+        absender_strasse: getVal("edit_absender_strasse"),
+        absender_ort_land: getVal("edit_absender_ort_land"),
+        empfaenger_name: getVal("edit_empfaenger_name"),
+        empfaenger_strasse: getVal("edit_empfaenger_strasse"),
+        empfaenger_ort_land: getVal("edit_empfaenger_ort_land"),
+        art: getVal("edit_art"),
+        status: getVal("edit_status"),
+        fahrer_nummer: getVal("edit_fahrer"),
+        fahrzeug: getVal("edit_fahrzeug"),
+        notiz: getVal("edit_notiz"),
+        abholtermin: getVal("edit_abholtermin"),
+        liefertermin: getVal("edit_liefertermin")
+      };
+      const ll = document.getElementById('edit_ladenliefern');
+      setLLFlag(new_id || id, ll && ll.checked);
+
+      try {
+        let res = await fetch("/api/auftrag/update", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(data)
+        });
+        
+        const result = await res.json();
+        
+        if (!res.ok) {
+          if (res.status === 409) {
+            showNote(result.error || `ID ${new_id} existiert bereits!`, "error");
+            return;
+          }
+          throw new Error(result.error || "Fehler beim Speichern");
+        }
+        
+        if (new_id && new_id != id) {
+          showNote(`Auftrag geändert! ID: ${id} → ${new_id}`, "success");
+        } else {
+          showNote("Auftrag geändert!", "success");
+        }
+        
+        const prev = lastAuftraegeById[id];
+        if(prev && prev.status !== data.status){ 
+          pushHistory(new_id || id, prev.status, data.status); 
+        }
+      } catch (e) {
+        showNote(e.message || "Fehler beim Speichern","error");
+      } finally {
+        editingId = null;
+        resumeAutoRefresh();
+        await fetchAuftraege();
+      }
+    }
+
+    function getVal(id) { let el = document.getElementById(id); return el ? el.value : ""; }
+
+    async function deleteAuftrag(id) {
+      if (!confirm("Diesen Auftrag wirklich löschen?")) return;
+      try {
+        let res = await fetch("/api/auftrag/delete", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({id})
+        });
+        if (!res.ok) throw new Error();
+        showNote("Auftrag gelöscht!","success");
+        await fetchAuftraege();
+      } catch {
+        showNote("Fehler beim Löschen!","error");
+      }
+    }
+
+    // RENDERFORM - MIT MANUELLER ID-EINGABE
+    function renderForm() {
+      let packstuecke = [{laenge:"",breite:"",hoehe:"",gewicht:""}];
+      
+      function renderPackstueckeFields() {
+        return `
+          <div style="display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;align-items:end;background:white;padding:12px;border-radius:6px;border:1px solid #cbd5e1;margin-bottom:8px;">
+            <div style="font-weight:600;color:#475569;font-size:12px;text-align:center;">📏 LÄNGE</div>
+            <div style="font-weight:600;color:#475569;font-size:12px;text-align:center;">↔️ BREITE</div>
+            <div style="font-weight:600;color:#475569;font-size:12px;text-align:center;">📐 HÖHE</div>
+            <div style="font-weight:600;color:#475569;font-size:12px;text-align:center;">⚖️ GEWICHT</div>
+            <div></div>
+          </div>
+        ` +
+        packstuecke.map((p, i) => `
+          <div style="display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;align-items:center;background:white;padding:12px;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:8px;">
+            <div style="position:relative;">
+              <input name="laenge" placeholder="z.B. 120" type="number" min="1" value="${p.laenge}" 
+                     style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;">
+              <span style="position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:11px;color:#64748b;">cm</span>
+            </div>
+            <div style="position:relative;">
+              <input name="breite" placeholder="z.B. 80" type="number" min="1" value="${p.breite}" 
+                     style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;">
+              <span style="position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:11px;color:#64748b;">cm</span>
+            </div>
+            <div style="position:relative;">
+              <input name="hoehe" placeholder="z.B. 60" type="number" min="1" value="${p.hoehe}" 
+                     style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;">
+              <span style="position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:11px;color:#64748b;">cm</span>
+            </div>
+            <div style="position:relative;">
+              <input name="gewicht" placeholder="z.B. 25.5" type="number" min="0.01" step="0.01" value="${p.gewicht}" 
+                     style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;">
+              <span style="position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:11px;color:#64748b;">kg</span>
+            </div>
+            <div>
+              ${packstuecke.length > 1 ? `<button type="button" class="btn-danger" onclick="removePack(${i})" title="Packstück entfernen">🗑️</button>` : ""}
+            </div>
+          </div>
+        `).join('') +
+        `<div style="text-align:center;margin-top:16px;">
+          <button type="button" onclick="addPack()" 
+                  style="background:#059669;color:white;padding:10px 20px;border-radius:6px;border:none;font-weight:600;cursor:pointer;transition:background 0.2s;">
+            ➕ Weiteres Packstück hinzufügen
+          </button>
+        </div>`;
+      }
+      
+      window.addPack = () => { packstuecke.push({laenge:"",breite:"",hoehe:"",gewicht:""}); updatePackFields(); };
+      window.removePack = (i) => { packstuecke.splice(i, 1); updatePackFields(); };
+      function updatePackFields() { document.getElementById('packstuecke-fields').innerHTML = renderPackstueckeFields(); }
+
+      document.getElementById('auftrag-form').innerHTML = `
+      <form id="auftragForm" style="background:white;padding:32px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1);margin-top:24px;max-width:1000px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:32px;padding-bottom:16px;border-bottom:2px solid #e2e8f0;">
+          <span style="font-size:1.8em;">📝</span>
+          <h2 style="font-size:1.4em;margin:0;color:#1e467b;font-weight:700;">Neuer Auftrag erstellen</h2>
+        </div>
+        
+        <!-- AUFTRAG-ID SEKTION -->
+        <div style="background:#f8fafc;padding:20px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:28px;">
+          <h3 style="font-size:1.1em;color:#1e467b;margin:0 0 12px 0;display:flex;align-items:center;gap:8px;">
+            🔢 <span>Auftrag-ID</span>
+          </h3>
+          <div style="max-width:200px;">
+            <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">ID-Nummer*</label>
+            <input name="id" placeholder="z.B. 1001" type="number" required 
+                   style="padding:12px 16px;border:2px solid #cbd5e1;border-radius:8px;font-size:16px;font-weight:600;background:white;width:100%;">
+          </div>
+        </div>
+        
+        <!-- ADRESSEN SEKTION -->
+        <div style="background:#f8fafc;padding:24px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:28px;">
+          <h3 style="font-size:1.1em;color:#1e467b;margin:0 0 20px 0;display:flex;align-items:center;gap:8px;">
+            📍 <span>Adressen</span>
+          </h3>
+          <div class="row-half" style="gap:32px;">
+            <div>
+              <h4 style="font-size:1em;color:#059669;margin:0 0 12px 0;display:flex;align-items:center;gap:6px;">
+                📤 <span>Absender</span>
+              </h4>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div>
+                  <label style="font-weight:600;color:#475569;font-size:13px;display:block;margin-bottom:4px;">Name/Firma</label>
+                  <input name="absender_name" placeholder="Max Mustermann GmbH" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;">
+                </div>
+                <div>
+                  <label style="font-weight:600;color:#475569;font-size:13px;display:block;margin-bottom:4px;">Straße & Hausnummer</label>
+                  <input name="absender_strasse" placeholder="Musterstraße 123" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;">
+                </div>
+                <div>
+                  <label style="font-weight:600;color:#475569;font-size:13px;display:block;margin-bottom:4px;">PLZ, Ort & Land</label>
+                  <input name="absender_ort_land" placeholder="12345 Musterstadt, Deutschland" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;">
+                </div>
+              </div>
+            </div>
+            <div>
+              <h4 style="font-size:1em;color:#dc2626;margin:0 0 12px 0;display:flex;align-items:center;gap:6px;">
+                📥 <span>Empfänger</span>
+              </h4>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div>
+                  <label style="font-weight:600;color:#475569;font-size:13px;display:block;margin-bottom:4px;">Name/Firma</label>
+                  <input name="empfaenger_name" placeholder="Anna Beispiel AG" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;">
+                </div>
+                <div>
+                  <label style="font-weight:600;color:#475569;font-size:13px;display:block;margin-bottom:4px;">Straße & Hausnummer</label>
+                  <input name="empfaenger_strasse" placeholder="Beispielweg 456" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;">
+                </div>
+                <div>
+                  <label style="font-weight:600;color:#475569;font-size:13px;display:block;margin-bottom:4px;">PLZ, Ort & Land</label>
+                  <input name="empfaenger_ort_land" placeholder="54321 Beispielort, Deutschland" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- TERMINE SEKTION -->
+        <div style="background:#f8fafc;padding:24px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:28px;">
+          <h3 style="font-size:1.1em;color:#1e467b;margin:0 0 16px 0;display:flex;align-items:center;gap:8px;">
+            ⏰ <span>Termine</span>
+          </h3>
+          <div class="row-half">
+            <div>
+              <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">📅 Abholtermin</label>
+              <input type="datetime-local" name="abholtermin" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;font-size:14px;">
+            </div>
+            <div>
+              <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">📅 Liefertermin</label>
+              <input type="datetime-local" name="liefertermin" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;font-size:14px;">
+            </div>
+          </div>
+        </div>
+        
+        <!-- AUFTRAG DETAILS SEKTION -->
+        <div style="background:#f8fafc;padding:24px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:28px;">
+          <h3 style="font-size:1.1em;color:#1e467b;margin:0 0 16px 0;display:flex;align-items:center;gap:8px;">
+            ⚙️ <span>Auftrag Details</span>
+          </h3>
+          <div class="row-half">
+            <div>
+              <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">🎯 Art</label>
+              <select name="art" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;font-size:14px;">
+                <option>Abholung</option>
+                <option>Lieferung</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">📊 Status</label>
+              <select name="status" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;font-size:14px;">
+                <option>offen</option>
+                <option>unterwegs</option>
+                <option>zugestellt</option>
+                <option>abgeholt</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-half" style="margin-top:16px;">
+            <div>
+              <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">👤 Fahrer</label>
+              <select name="fahrer_nummer" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;font-size:14px;">
+                <option value="">-- Fahrer wählen (optional) --</option>
+                ${fahrerListe.filter(f=>f!=="").map(n=>`<option value="${n}">Fahrer ${n}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">🚛 Fahrzeug</label>
+              <select name="fahrzeug" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;width:100%;font-size:14px;">
+                <option value="">-- Fahrzeug wählen --</option>
+                ${fahrzeuge.map(fz=>`<option value="${fz}">${fz}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="row-half" style="margin-top:16px;">
+            <div>
+              <label style="display:flex;align-items:center;gap:8px;font-weight:600;color:#475569;cursor:pointer;">
+                <input type="checkbox" id="new_ladenliefern" style="transform:scale(1.2);"> 
+                <span>🔄 Laden & Liefern (automatischer Wechsel)</span>
+              </label>
+            </div>
+            <div>
+              <label style="font-weight:600;color:#475569;font-size:14px;display:block;margin-bottom:6px;">📝 Notizen</label>
+              <textarea name="notiz" placeholder="Zusätzliche Informationen, Besonderheiten..." rows="2" 
+                        style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;resize:vertical;width:100%;font-family:inherit;"></textarea>
+            </div>
+          </div>
+        </div>
+        
+        <!-- PACKSTÜCKE SEKTION -->
+        <div style="background:#f8fafc;padding:24px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:32px;">
+          <h3 style="font-size:1.1em;color:#1e467b;margin:0 0 16px 0;display:flex;align-items:center;gap:8px;">
+            📦 <span>Packstücke</span>
+          </h3>
+          <div id="packstuecke-fields">${renderPackstueckeFields()}</div>
+        </div>
+        
+        <!-- SUBMIT BUTTON -->
+        <div style="text-align:center;padding-top:16px;border-top:2px solid #e2e8f0;">
+          <button type="submit" style="background:linear-gradient(135deg, #1e467b 0%, #2262ae 100%);color:white;padding:16px 32px;border-radius:10px;font-weight:700;font-size:16px;box-shadow:0 4px 12px rgba(30, 70, 123, 0.3);transition:all 0.3s ease;border:none;">
+            ✅ Auftrag erstellen
+          </button>
+        </div>
+      </form>
+      `;
+      
+      updatePackFields();
+
+      document.getElementById('auftragForm').onsubmit = async (e) => {
+        e.preventDefault();
+        let fd = new FormData(e.target);
+        let obj = Object.fromEntries(fd.entries());
+        
+        // ID als Nummer behandeln
+        if (obj.id) {
+          obj.id = parseInt(obj.id);
+        }
+        
+        let packs = [];
+        let packsNode = document.getElementById('packstuecke-fields').querySelectorAll('.row-half');
+        packsNode.forEach((row) => {
+          let inputs = row.querySelectorAll('input[name]');
+          if (inputs.length === 4) {
+            const packData = {
+              laenge: inputs[0].value,
+              breite: inputs[1].value,
+              hoehe: inputs[2].value,
+              gewicht: inputs[3].value
+            };
+            if (packData.laenge || packData.breite || packData.hoehe || packData.gewicht) {
+              packs.push(packData);
+            }
+          }
+        });
+        
+        try {
+          // Auftrag mit manueller ID erstellen
+          let res = await fetch("/api/auftrag", {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify(obj)
+          });
+          let d = await res.json();
+          
+          if (!res.ok) {
+            if (res.status === 409) {
+              throw new Error("Diese ID existiert bereits! Bitte wählen Sie eine andere ID.");
+            }
+            throw new Error(d.error || "Fehler beim Anlegen");
+          }
+
+          // Packstücke hinzufügen
+          if (packs.length > 0) {
+            let resp2 = await fetch("/api/packstuecke", {
+              method: "POST",
+              headers: {"Content-Type":"application/json"},
+              body: JSON.stringify({ auftrag_id: d.id, packstuecke: packs })
+            });
+            if (!resp2.ok) throw new Error("Fehler bei Packstücken");
+          }
+
+          const ll = document.getElementById('new_ladenliefern').checked;
+          if(ll) setLLFlag(d.id, true);
+
+          showNote(`Auftrag #${d.id} erfolgreich angelegt!`, "success");
+          e.target.reset();
+          packstuecke = [{laenge:"",breite:"",hoehe:"",gewicht:""}];
+          updatePackFields();
+          await fetchAuftraege();
+        } catch(err) {
+          showNote(err.message || "Fehler beim Anlegen", "error");
+        }
+      };
+    }
+
+    async function fetchAuftraege() {
+      try {
+        let res = await fetch("/api/alle-auftraege");
+        const list = await res.json();
+        const prev = lastAuftraegeById || {};
+        const nowMap = {};
+        list.forEach(a=>{
+          nowMap[a.id] = a;
+          if(prev[a.id] && prev[a.id].status !== a.status){ pushHistory(a.id, prev[a.id].status, a.status); }
+        });
+        lastAuftraegeById = nowMap;
+        auftraege = list;
+        await fetchAllPackstuecke();
+        await maybeAutoSwitch(list);
+        renderTable();
+        renderFahrerGewichtPanel();
+      } catch (err) {
+        showNote("Backend nicht erreichbar!", "error", 0);
+        auftraege = [];
+        packstueckeCache = {};
+        renderTable();
+        renderFahrerGewichtPanel();
+      }
+    }
+
+    async function maybeAutoSwitch(list){
+      const candidates = list.filter(a => isLL(a.id) && !wasSwitched(a.id) && a.art==="Abholung" && a.status==="abgeholt");
+      for(const a of candidates){
+        try{
+          const payload = {
+            id: a.id,
+            absender_name: a.absender_name, absender_strasse: a.absender_strasse, absender_ort_land: a.absender_ort_land,
+            empfaenger_name: a.empfaenger_name, empfaenger_strasse: a.empfaenger_strasse, empfaenger_ort_land: a.empfaenger_ort_land,
+            art: "Lieferung",
+            status: "unterwegs",
+            fahrer_nummer: a.fahrer_nummer, fahrzeug: a.fahrzeug, notiz: a.notiz,
+            abholtermin: a.abholtermin, liefertermin: a.liefertermin
+          };
+          const res = await fetch("/api/auftrag/update", { method:"POST", headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+          if(res.ok){
+            markSwitched(a.id);
+            pushHistory(a.id, "abgeholt", "unterwegs");
+          }
+        }catch(e){ /* ignore */ }
+      }
+    }
+
+    async function fetchAllPackstuecke() {
+      packstueckeCache = {};
+      let auftragIds = auftraege.map(a => a.id);
+      for (let aid of auftragIds) {
+        try {
+          let res = await fetch(`/api/packstuecke/${aid}`);
+          let packs = await res.json();
+          packstueckeCache[aid] = Array.isArray(packs) ? packs : [];
+        } catch {
+          packstueckeCache[aid] = [];
+        }
+      }
+    }
+
+    // PACKSTÜCKE MODAL
+    async function openPackstueckeModal(auftrag_id) {
+      let packs = [];
+      try { let res = await fetch(`/api/packstuecke/${auftrag_id}`); packs = await res.json(); } catch(e) {}
+      showPackstueckeModal(auftrag_id, packs);
+    }
+
+    function showPackstueckeModal(auftrag_id, packstuecke) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="packstuecke-modal" onclick="if(event.target.classList.contains('packstuecke-modal'))closeModal()">
+          <div class="packstuecke-modal-content">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <div class="packstuecke-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="font-size:1.07em;margin:0;">Packstücke Auftrag #${auftrag_id}</h3>
+              <button class="btn-add-pack" onclick="addModalPack(${auftrag_id})">+ Packstück</button>
+            </div>
+            <div id="modal-packstuecke-list">
+              ${packstuecke.length ? packstuecke.map(p => `
+                <div class="packstueck-box" style="margin-bottom:10px;padding:10px;border:1px solid #e2e8f0;border-radius:6px;">
+                  <div style="display:grid;grid-template-columns:repeat(4,1fr) auto;gap:8px;align-items:center;">
+                    <span>${p.laenge || '-'} cm</span>
+                    <span>${p.breite || '-'} cm</span>
+                    <span>${p.hoehe || '-'} cm</span>
+                    <span>${p.gewicht || '-'} kg</span>
+                    <button class="btn-danger" onclick="deletePack(${p.id},${auftrag_id})">Löschen</button>
+                  </div>
+                </div>
+              `).join('') : '<p style="color:#888;text-align:center;">Keine Packstücke vorhanden</p>'}
+            </div>
+          </div>
+        </div>
+      `;
+      
+      window.addModalPack = (aid) => {
+        const container = document.getElementById('modal-packstuecke-list');
+        const newPackId = 'new_' + Date.now();
+        container.innerHTML += packstueckEditRow({id: newPackId, laenge: '', breite: '', hoehe: '', gewicht: ''}, aid, true);
+      };
+      
+      window.saveNewPack = async (aid, tempId) => {
+        const container = document.getElementById(`pack-${tempId}`);
+        const inputs = container.querySelectorAll('.packstueck-edit-input');
+        const pack = {
+          laenge: inputs[0].value,
+          breite: inputs[1].value,
+          hoehe: inputs[2].value,
+          gewicht: inputs[3].value
+        };
+        try {
+          const res = await fetch("/api/packstueck", {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({auftrag_id: aid, ...pack})
+          });
+          if (!res.ok) throw new Error();
+          showNote("Packstück hinzugefügt!","success");
+          openPackstueckeModal(aid);
+        } catch { showNote("Fehler beim Hinzufügen","error"); }
+      };
+      
+      window.updatePack = async (pid, aid) => {
+        const container = document.getElementById(`pack-${pid}`);
+        const inputs = container.querySelectorAll('.packstueck-edit-input');
+        const pack = {
+          id: pid,
+          laenge: inputs[0].value,
+          breite: inputs[1].value,
+          hoehe: inputs[2].value,
+          gewicht: inputs[3].value
+        };
+        try {
+          const res = await fetch("/api/packstueck/update", {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify(pack)
+          });
+          if (!res.ok) throw new Error();
+          showNote("Packstück geändert!","success");
+          openPackstueckeModal(aid);
+        } catch { showNote("Fehler beim Ändern","error"); }
+      };
+      
+      window.deletePack = async (pid, aid) => {
+        if (!confirm("Packstück wirklich löschen?")) return;
+        try {
+          const res = await fetch("/api/packstueck/delete", {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ id:pid })
+          });
+          if (!res.ok) throw new Error();
+          showNote("Packstück gelöscht!","success");
+          openPackstueckeModal(aid);
+        } catch { showNote("Fehler beim Löschen","error"); }
+      };
+    }
+
+    function packstueckEditRow(p, auftrag_id, isNew) {
+      return `
+        <div class="packstueck-box" id="pack-${p.id}" style="margin-bottom:10px;padding:10px;border:1px solid #e2e8f0;border-radius:6px;">
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr) auto auto; gap:8px; align-items:center;">
+            <input class="packstueck-edit-input" type="number" min="1" value="${p.laenge||""}" placeholder="Länge (cm)">
+            <input class="packstueck-edit-input" type="number" min="1" value="${p.breite||""}" placeholder="Breite (cm)">
+            <input class="packstueck-edit-input" type="number" min="1" value="${p.hoehe||""}"  placeholder="Höhe (cm)">
+            <input class="packstueck-edit-input" type="number" min="0.01" step="0.01" value="${p.gewicht||""}" placeholder="Gewicht (kg)">
+            ${isNew
+              ? `<button class="btn-small" onclick="saveNewPack(${auftrag_id},'${p.id}')">Speichern</button>
+                 <button class="btn-danger" onclick="document.getElementById('pack-${p.id}').remove()">Abbrechen</button>`
+              : `<button class="btn-small" onclick="updatePack(${p.id},${auftrag_id})">Ändern</button>
+                 <button class="btn-danger" onclick="deletePack(${p.id},${auftrag_id})">Löschen</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').innerHTML = '';
+    }
+
+    // HISTORIE
+    function openHistory(auftragId){
+      const root = document.getElementById('modal-root');
+      const hist = getHistoryList(auftragId).slice().reverse();
+      const htmlRows = hist.length ? hist.map(h => {
+        const when = new Date(h.at);
+        const timeStr = when.toLocaleDateString('de-DE') + ' ' + when.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'});
+        return `<tr><td>${timeStr}</td><td>${h.from}</td><td>${h.to}</td></tr>`;
+      }).join('') : '<tr><td colspan="3" style="text-align:center;color:#888;">Keine Historie vorhanden</td></tr>';
+      
+      root.innerHTML = `
+        <div class="packstuecke-modal" onclick="if(event.target.classList.contains('packstuecke-modal'))closeModal()">
+          <div class="packstuecke-modal-content">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <h3 style="margin:0 0 15px 0;">📈 Status-Historie Auftrag #${auftragId}</h3>
+            <table style="width:100%;border-collapse:collapse;">
+              <thead><tr style="background:#f1f5f9;"><th style="padding:8px;text-align:left;">Zeitpunkt</th><th style="padding:8px;text-align:left;">Von</th><th style="padding:8px;text-align:left;">Nach</th></tr></thead>
+              <tbody>${htmlRows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function init() {
+      renderFilterBar();
+      document.getElementById('auftrag-form').innerHTML = '<div>Wird geladen…</div>';
+      setTimeout(renderForm, 100);
+      fetchAuftraege();
+      startAutoRefresh();
+      scheduleAutoArchive(); // Auto-Archivierung starten
+    }
+
+    // ARCHIV FUNKTIONEN
+    async function fetchArchive() {
+      const searchTerm = document.getElementById('archive-search').value.toLowerCase();
+      const dateFilter = document.getElementById('archive-date-filter').value;
+      const archive = getArchiveData();
+      
+      let content = '';
+      const sortedDates = Object.keys(archive).sort().reverse(); // Neueste zuerst
+      
+      const filteredDates = sortedDates.filter(date => {
+        if (dateFilter === 'alle') return true;
+        
+        const archiveDate = new Date(date);
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const lastWeek = new Date(today);
+        lastWeek.setDate(lastWeek.getDate() - 7);
+        const lastMonth = new Date(today);
+        lastMonth.setMonth(lastMonth.getMonth() - 1);
+        
+        switch(dateFilter) {
+          case 'heute':
+            return date === today.toISOString().split('T')[0];
+          case 'gestern':
+            return date === yesterday.toISOString().split('T')[0];
+          case 'letzte-woche':
+            return archiveDate >= lastWeek;
+          case 'letzter-monat':
+            return archiveDate >= lastMonth;
+          default:
+            return true;
+        }
+      });
+
+      if (filteredDates.length === 0) {
+        content = '<p style="color:#888;text-align:center;padding:40px;">Keine archivierten Aufträge gefunden.</p>';
+      } else {
+        filteredDates.forEach(date => {
+          const auftraege = archive[date];
+          const filteredAuftraege = searchTerm ? auftraege.filter(a => {
+            const searchText = `${a.absender_name||''} ${a.empfaenger_name||''} ${a.absender_strasse||''} ${a.empfaenger_strasse||''} ${a.notiz||''} ${a.id||''}`.toLowerCase();
+            return searchText.includes(searchTerm);
+          }) : auftraege;
+          
+          if (filteredAuftraege.length > 0) {
+            const dateFormatted = new Date(date).toLocaleDateString('de-DE', {
+              weekday: 'long',
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric'
+            });
+            
+            content += `
+              <div class="archive-date-header">${dateFormatted} (${filteredAuftraege.length} Aufträge)</div>
+              <div class="archive-section">
+                <table style="width:100%;border-collapse:collapse;">
+                  <thead>
+                    <tr style="background:#f8fafc;">
+                      <th style="padding:8px;text-align:left;">ID</th>
+                      <th style="padding:8px;text-align:left;">Absender</th>
+                      <th style="padding:8px;text-align:left;">Empfänger</th>
+                      <th style="padding:8px;text-align:left;">Art</th>
+                      <th style="padding:8px;text-align:left;">Status</th>
+                      <th style="padding:8px;text-align:left;">Fahrer</th>
+                      <th style="padding:8px;text-align:left;">Fahrzeug</th>
+                      <th style="padding:8px;text-align:left;">Archiviert um</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+            `;
+            
+            filteredAuftraege.forEach(a => {
+              const archivedTime = a.archived_at ? new Date(a.archived_at).toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'}) : '-';
+              content += `
+                <tr>
+                  <td style="padding:8px;font-weight:600;">${a.id}</td>
+                  <td style="padding:8px;">${a.absender_name || '-'}</td>
+                  <td style="padding:8px;">${a.empfaenger_name || '-'}</td>
+                  <td style="padding:8px;"><span class="chip">${a.art || 'Abholung'}</span></td>
+                  <td style="padding:8px;"><span class="chip status-${a.status||'offen'}">${a.status||'offen'}</span></td>
+                  <td style="padding:8px;">${a.fahrer_nummer || '-'}</td>
+                  <td style="padding:8px;">${a.fahrzeug || '-'}</td>
+                  <td style="padding:8px;">${archivedTime}</td>
+                </tr>
+              `;
+            });
+            
+            content += '</tbody></table></div>';
+          }
+        });
+      }
+      
+      document.getElementById('archive-content').innerHTML = content;
+    }
+
+    // FAHRTENBUCH FUNKTIONEN
+    let fahrtenbuchData = [];
+    
+    async function searchFahrtenbuch(searchTerm) {
+      if (!searchTerm || searchTerm.length < 2) {
+        document.getElementById('fahrtenbuch-results').innerHTML = '<p style="color:#888;text-align:center;padding:40px;">Geben Sie mindestens 2 Zeichen ein...</p>';
+        return;
+      }
+      
+      // Aktuelle Aufträge durchsuchen
+      let results = [];
+      const search = searchTerm.toLowerCase();
+      
+      // Aus aktuellen Aufträgen
+      auftraege.forEach(a => {
+        const searchText = `${a.id} ${a.absender_name||''} ${a.empfaenger_name||''} ${a.absender_strasse||''} ${a.empfaenger_strasse||''} ${a.absender_ort_land||''} ${a.empfaenger_ort_land||''} ${a.notiz||''} ${a.fahrer_nummer||''} ${a.fahrzeug||''}`.toLowerCase();
+        if (searchText.includes(search)) {
+          results.push({...a, source: 'aktuell'});
+        }
+      });
+      
+      // Aus Archiv
+      const archive = getArchiveData();
+      Object.keys(archive).forEach(date => {
+        archive[date].forEach(a => {
+          const searchText = `${a.id} ${a.absender_name||''} ${a.empfaenger_name||''} ${a.absender_strasse||''} ${a.empfaenger_strasse||''} ${a.absender_ort_land||''} ${a.empfaenger_ort_land||''} ${a.notiz||''} ${a.fahrer_nummer||''} ${a.fahrzeug||''}`.toLowerCase();
+          if (searchText.includes(search)) {
+            results.push({...a, source: 'archiv', archive_date: date});
+          }
+        });
+      });
+      
+      // Status-Historie durchsuchen
+      const history = getHistory();
+      Object.keys(history).forEach(id => {
+        const auftrag = results.find(r => r.id == id) || auftraege.find(a => a.id == id);
+        if (auftrag && id.toString().includes(search)) {
+          const existsInResults = results.some(r => r.id == id);
+          if (!existsInResults) {
+            results.push({...auftrag, source: 'historie'});
+          }
+        }
+      });
+      
+      // Eindeutige Ergebnisse basierend auf ID
+      const uniqueResults = results.reduce((acc, current) => {
+        const existing = acc.find(item => item.id === current.id);
+        if (!existing) {
+          acc.push(current);
+        }
+        return acc;
+      }, []);
+      
+      // Nach ID sortieren (neueste zuerst)
+      uniqueResults.sort((a, b) => (b.id || 0) - (a.id || 0));
+      
+      displayFahrtenbuchResults(uniqueResults);
+    }
+    
+    function displayFahrtenbuchResults(results) {
+      const container = document.getElementById('fahrtenbuch-results');
+      
+      if (results.length === 0) {
+        container.innerHTML = '<p style="color:#888;text-align:center;padding:40px;">Keine Ergebnisse gefunden.</p>';
+        return;
+      }
+      
+      let html = `<div style="padding:16px;color:#475569;font-weight:600;">Gefunden: ${results.length} Ergebnis${results.length !== 1 ? 'se' : ''}</div>`;
+      
+      results.forEach(a => {
+        const sourceLabel = a.source === 'aktuell' ? '🔵 Aktuell' : 
+                           a.source === 'archiv' ? `📋 Archiv (${new Date(a.archive_date).toLocaleDateString('de-DE')})` : 
+                           '📈 Historie';
+        
+        const abholtermin = a.abholtermin ? renderTerminDatum(a.abholtermin) : '-';
+        const liefertermin = a.liefertermin ? renderTerminDatum(a.liefertermin) : '-';
+        
+        html += `
+          <div class="search-result-item" onclick="showFahrtenbuchDetails(${a.id})">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+              <div style="font-weight:600;font-size:16px;">Auftrag #${a.id}</div>
+              <div style="font-size:12px;color:#64748b;">${sourceLabel}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:8px;">
+              <div>
+                <div style="font-size:12px;color:#64748b;font-weight:600;">ABSENDER</div>
+                <div>${a.absender_name || '-'}</div>
+                <div style="font-size:12px;color:#64748b;">${a.absender_strasse || ''} ${a.absender_ort_land || ''}</div>
+              </div>
+              <div>
+                <div style="font-size:12px;color:#64748b;font-weight:600;">EMPFÄNGER</div>
+                <div>${a.empfaenger_name || '-'}</div>
+                <div style="font-size:12px;color:#64748b;">${a.empfaenger_strasse || ''} ${a.empfaenger_ort_land || ''}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="chip">${a.art || 'Abholung'}</span>
+              <span class="chip status-${a.status||'offen'}">${a.status||'offen'}</span>
+              ${a.fahrer_nummer ? `<span style="font-size:12px;color:#64748b;">Fahrer: ${a.fahrer_nummer}</span>` : ''}
+              ${a.fahrzeug ? `<span style="font-size:12px;color:#64748b;">Fahrzeug: ${a.fahrzeug}</span>` : ''}
+            </div>
+            ${a.notiz ? `<div style="margin-top:8px;font-size:12px;color:#64748b;"><strong>Notiz:</strong> ${a.notiz}</div>` : ''}
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html;
+    }
+    
+    function showFahrtenbuchDetails(auftragId) {
+      // Historie für diesen Auftrag anzeigen
+      openHistory(auftragId);
+    }
+
+    // EMAIL FUNKTIONEN (vereinfacht)
+    let _pendingMailId = null;
+
+    async function fetchEmails(q="") {
+      const table = document.getElementById('mail-table');
+      if (!table) return;
+      table.innerHTML = `<thead>
+        <tr>
+          <th>Von</th><th>Betreff</th><th>Empfangen</th><th style="min-width:210px;">Aktion</th>
+        </tr></thead><tbody><tr><td colspan="4" style="color:#789;">Lade…</td></tr></tbody>`;
+      try {
+        const url = q ? `/api/email/list?query=${encodeURIComponent(q)}` : `/api/email/list`;
+        const res = await fetch(url);
+        const rows = await res.json();
+        renderEmailTable(Array.isArray(rows) ? rows : []);
+      } catch {
+        const tb = document.querySelector('#mail-table tbody');
+        if (tb) tb.innerHTML = `<tr><td colspan="4" style="color:#a22;">Fehler beim Laden.</td></tr>`;
+      }
+    }
+
+    function renderEmailTable(list) {
+      const tbody = [];
+      if (!list.length) {
+        tbody.push(`<tr><td colspan="4" style="color:#888;">Keine E-Mails gefunden.</td></tr>`);
+      } else {
+        for (const m of list) {
+          const when = m.date ? new Date(m.date) : null;
+          const dateTxt = when ? when.toLocaleDateString('de-DE')+' '+when.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '-';
+          const rowClass = isMailImported(m.id) ? 'style="background:#eafcec;"' : 'style="background:#ffecec;"';
+          tbody.push(`
+            <tr ${rowClass}>
+              <td>${m.from || '-'}</td>
+              <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${m.subject || '-'}</td>
+              <td>${dateTxt}</td>
+              <td>
+                <button class="btn-small" onclick="importEmailToAuftrag('${m.id}')">Importieren</button>
+                <button class="btn-danger" onclick="deleteEmail('${m.id}')">Löschen</button>
+              </td>
+            </tr>
+          `);
+        }
+      }
+      document.querySelector('#mail-table tbody').innerHTML = tbody.join('');
+    }
+
+    function importEmailToAuftrag(messageId) {
+      _pendingMailId = messageId;
+      document.getElementById('email-import-modal').style.display = 'flex';
+      
+      // Felder zurücksetzen
+      ['imp_absender_name','imp_absender_strasse','imp_absender_ort','imp_empfaenger_name',
+       'imp_empfaenger_strasse','imp_empfaenger_ort','imp_id','imp_notiz','imp_abholtermin','imp_liefertermin'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      
+      document.getElementById('imp_art').value = 'Abholung';
+      document.getElementById('imp_status').value = 'offen';
+      document.getElementById('imp_fahrer').value = '';
+      document.getElementById('imp_fahrzeug').value = '';
+      document.getElementById('imp_ladenliefern').checked = false;
+      
+      renderImpPacks();
+    }
+
+    function closeEmailImport() {
+      document.getElementById('email-import-modal').style.display = 'none';
+      _pendingMailId = null;
+    }
+
+    let impPacks = [{laenge:'',breite:'',hoehe:'',gewicht:''}];
+    function renderImpPacks() {
+      const html = impPacks.map((p, i) => `
+        <div class="row-half" style="margin-bottom:4px;">
+          <input placeholder="Länge (cm)" type="number" min="1" value="${p.laenge}">
+          <input placeholder="Breite (cm)" type="number" min="1" value="${p.breite}">
+          <input placeholder="Höhe (cm)" type="number" min="1" value="${p.hoehe}">
+          <input placeholder="Gewicht (kg)" type="number" min="0.01" step="0.01" value="${p.gewicht}">
+          ${impPacks.length > 1 ? `<button type="button" class="btn-danger" onclick="removeImpPack(${i})">−</button>` : ''}
+        </div>
+      `).join('') + `<button type="button" class="btn-add-pack" onclick="addImpPack()">+ Packstück</button>`;
+      document.getElementById('imp_packs').innerHTML = html;
+    }
+    
+    function addImpPack() { impPacks.push({laenge:'',breite:'',hoehe:'',gewicht:''}); renderImpPacks(); }
+    function removeImpPack(i) { impPacks.splice(i,1); renderImpPacks(); }
+
+    async function confirmEmailImport(){
+      const obj = {
+        id: parseInt(getVal('imp_id')) || undefined, // Manuelle ID für Email-Import
+        absender_name:       getVal('imp_absender_name'),
+        absender_strasse:    getVal('imp_absender_strasse'),
+        absender_ort_land:   getVal('imp_absender_ort'),
+        empfaenger_name:     getVal('imp_empfaenger_name'),
+        empfaenger_strasse:  getVal('imp_empfaenger_strasse'),
+        empfaenger_ort_land: getVal('imp_empfaenger_ort'),
+        art:                 getVal('imp_art') || 'Abholung',
+        status:              getVal('imp_status') || 'offen',
+        fahrer_nummer:       getVal('imp_fahrer') || '',
+        fahrzeug:            getVal('imp_fahrzeug') || '',
+        notiz:               getVal('imp_notiz') || '',
+        abholtermin:         getVal('imp_abholtermin') || '',
+        liefertermin:        getVal('imp_liefertermin') || ''
+      };
+      
+      const packs = [];
+      const rows = document.querySelectorAll('#imp_packs .row-half');
+      rows.forEach(r=>{
+        const ins = r.querySelectorAll('input');
+        if(ins.length===4){
+          const [laenge,breite,hoehe,gewicht] = [...ins].map(i=>i.value);
+          if(laenge||breite||hoehe||gewicht) packs.push({laenge,breite,hoehe,gewicht});
+        }
+      });
+      
+      try {
+        const res = await fetch("/api/auftrag", {
+          method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(obj)
+        });
+        const d = await res.json();
+        
+        if(!res.ok) {
+          if (res.status === 409) {
+            throw new Error(d.error || 'Diese ID existiert bereits! Bitte wählen Sie eine andere ID.');
+          }
+          throw new Error(d.error || 'Auftrag anlegen fehlgeschlagen');
+        }
+        
+        if (packs.length) {
+          const resp2 = await fetch("/api/packstuecke", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ auftrag_id: d.id, packstuecke: packs })
+          });
+          if(!resp2.ok) throw new Error('Packstücke anlegen fehlgeschlagen');
+        }
+        
+        const ll = document.getElementById('imp_ladenliefern')?.checked;
+        if (ll) setLLFlag(d.id, true);
+
+        if (_pendingMailId) {
+          markMailImported(_pendingMailId);
+          _pendingMailId = null;
+          fetchEmails(document.getElementById('mail-search')?.value?.trim()||"");
+        }
+
+        showNote(`Auftrag #${d.id} aus E-Mail angelegt!`, "success");
+        closeEmailImport();
+        await fetchAuftraege();
+        activateSidebar('dashboard');
+      } catch(e) {
+        console.error(e);
+        showNote(e.message || "Fehler beim Anlegen aus E-Mail", "error");
+      }
+    }
+
+    async function deleteEmail(messageId){
+      if(!confirm("Diese E-Mail wirklich löschen (Webmail/IMAP)?")) return;
+      try {
+        const res = await fetch("/api/email/delete", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({messageId})
+        });
+        if(!res.ok) throw new Error();
+        showNote("E-Mail gelöscht!", "success");
+        fetchEmails(document.getElementById('mail-search')?.value?.trim()||"");
+      } catch(e) {
+        showNote("Fehler beim Löschen der E-Mail", "error");
+      }
+    }
+
+    // Event Listeners
+    document.addEventListener("DOMContentLoaded", function() {
+      if (localStorage.getItem('panda_dashboard_login') === 'yes') {
+        init();
+      }
+      
+      // Suchfeld für E-Mails
+      const mailSearch = document.getElementById('mail-search');
+      if (mailSearch) {
+        mailSearch.oninput = (e) => fetchEmails(e.target.value.trim());
+      }
+      
+      const mailReload = document.getElementById('mail-reload');
+      if (mailReload) {
+        mailReload.onclick = () => fetchEmails();
+      }
+    });
+  </script>
+</body>
+</html>

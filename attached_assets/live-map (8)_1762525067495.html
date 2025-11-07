@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fahrer Live-Karte (Google Maps + ORS)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    html, body { height:100%; margin:0; padding:0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background:#f6f8fb; }
+    #main-flex { display:flex; height:100vh; }
+
+    /* Sidebar */
+    #fahrer-sidebar {
+      width: 260px; background:#ffffff; border-right:1px solid #e0e6ef;
+      display:flex; flex-direction:column; gap:10px; padding:15px 10px;
+      min-width:260px; box-shadow:2px 0 8px rgba(0,0,0,0.05); z-index:22; overflow-y:auto;
+    }
+    .sidebar-header {
+      padding: 10px; background: linear-gradient(135deg, #1e467b 0%, #2a5a9a 100%);
+      border-radius: 10px; color: white; margin-bottom: 10px;
+    }
+    .sidebar-title { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+    .sidebar-subtitle { font-size: 12px; opacity: 0.9; }
+    
+    .sidebar-tools { display:flex; gap:8px; flex-wrap:wrap; }
+    .tool-btn {
+      padding: 7px 12px; background:#e7edf6; color:#184573; border:none; border-radius:8px;
+      cursor:pointer; font-weight:600; font-size:0.92em; transition: all 0.2s;
+    }
+    .tool-btn:hover { background:#b4c9e4; color:#133964; transform: translateY(-1px); }
+    .tool-btn.sm { padding:5px 9px; font-size:0.84em; }
+    .tool-btn.active { background:#1e467b; color:#fff; }
+
+    .fahrer-row {
+      display:grid; grid-template-columns: 18px 18px 1fr auto auto; align-items:center; gap:8px;
+      padding:10px 8px; background:#f8fafc; color:#184573; border-radius:10px;
+      border-left:4px solid transparent; transition:all .2s;
+      user-select:none; cursor:pointer; margin-bottom: 5px;
+    }
+    .fahrer-row:hover { background:#e7edf6; transform: translateX(2px); }
+    .fahrer-row.active { background:#e7f0ff; border-left-color:#1e467b; }
+    .color-dot { width:18px; height:18px; border-radius:50%; display:inline-block; position: relative; }
+    .color-dot.pulsing::after {
+      content: ''; position: absolute; top: -4px; left: -4px; right: -4px; bottom: -4px;
+      border: 2px solid currentColor; border-radius: 50%; animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.1); }
+    }
+    .fahrer-checkbox { width:18px; height:18px; cursor:pointer; }
+    .fahrer-label { font-weight:800; }
+    .fahrer-offline { opacity:.55; }
+    .fahrer-speed { 
+      font-size: 11px; padding: 2px 6px; border-radius: 4px; 
+      background: #e7edf6; color: #184573; font-weight: 600;
+    }
+    .speed-warning { background: #fef3c7; color: #92400e; }
+    .speed-violation { background: #fee2e2; color: #991b1b; animation: blink 1s infinite; }
+    @keyframes blink {
+      0%, 50%, 100% { opacity: 1; }
+      25%, 75% { opacity: 0.5; }
+    }
+
+    /* Standzeit & Geschwindigkeitswarnung in Sidebar */
+    .warning-box { 
+      margin-top:10px; padding:10px; border-radius:8px; font-size:0.93em; 
+    }
+    .standwarn { background:#fef7f7; border:1px solid #ffd6d6; color:#9b1e1e; }
+    .speedwarn { background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; }
+    .warning-title { font-weight:800; margin-bottom:6px; color:#8c1a1a; display: flex; align-items: center; gap: 6px; }
+    .warning-list { display:flex; flex-wrap:wrap; gap:6px; }
+    .warning-pill { 
+      display:flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; 
+      background:#fff; border:1px solid #f3caca; font-weight:600; font-size: 12px;
+    }
+
+    /* Content */
+    .content-area { flex:1 1 0; display:flex; flex-direction:column; min-width:0; position: relative; }
+    .bar {
+      position:relative; padding:12px; background:#ffffff; border-bottom:1px solid #e0e6ef;
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .bar label { font-weight:600; color:#234; }
+    .bar button { 
+      padding:7px 14px; border:none; border-radius:7px; background:#e7edf6; 
+      color:#184573; font-weight:600; cursor:pointer; transition: all 0.2s;
+    }
+    .bar button:hover { background:#b4c9e4; transform: translateY(-1px); }
+    .bar button.active { background:#1e467b; color:#fff; }
+    .bar input[type="date"], .bar input[type="text"], .bar select { 
+      font-size:1em; border-radius:6px; border:1px solid #ccd7e6; padding:7px 10px;
+      transition: border-color 0.2s;
+    }
+    .bar input:focus, .bar select:focus { border-color: #1e467b; outline: none; }
+
+    /* Status-Leiste */
+    .status-bar {
+      background: linear-gradient(to right, #f0f9ff, #e0f2fe);
+      padding: 8px 12px; display: flex; align-items: center; gap: 15px;
+      border-bottom: 1px solid #bfdbfe; font-size: 13px;
+    }
+    .status-item { display: flex; align-items: center; gap: 5px; }
+    .status-indicator { 
+      width: 8px; height: 8px; border-radius: 50%; 
+      background: #10b981; animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.2); opacity: 0.7; }
+    }
+    .status-indicator.offline { background: #ef4444; animation: none; }
+    .status-indicator.warning { background: #f59e0b; }
+
+    /* Autocomplete */
+    .suggestions {
+      position:absolute; z-index:3000; min-width:280px; max-width:420px; display:none;
+      background:#fff; border:1px solid #cfd9ea; border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,0.1);
+    }
+    .suggestions ul { list-style:none; margin:0; padding:6px; max-height:240px; overflow:auto; }
+    .suggestions li { padding:10px; border-radius:6px; cursor:pointer; font-size:0.96em; color:#1a3354; transition: all 0.2s; }
+    .suggestions li:hover, .suggestions li.active { background:#eef4ff; transform: translateX(5px); }
+
+    /* Karte */
+    #map { width:100%; height: calc(100vh - 180px); min-height:480px; }
+
+    /* Ziele */
+    .targets-bar {
+      margin:8px 12px; font-size:0.95em; color:#17608f; background:#f3f8fc; border-radius:8px; padding:10px;
+      display:flex; flex-wrap:wrap; align-items:center; gap:10px; border:1px solid #e2ecfb;
+    }
+    .target-chip { 
+      display:flex; align-items:center; gap:6px; padding:6px 10px; background:#fff; 
+      border:1px solid #d6e4f7; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.05); 
+      cursor:pointer; transition: all 0.2s;
+    }
+    .target-chip:hover { transform: translateY(-2px); box-shadow:0 3px 6px rgba(0,0,0,0.1); }
+    .target-chip.active { border-color:#1e467b; background: #e7f0ff; }
+    .chip-actions { display:flex; gap:6px; margin-left:6px; }
+    .chip-btn { 
+      border:none; border-radius:6px; padding:5px 8px; cursor:pointer; 
+      font-weight:700; font-size:0.86em; background:#eef4ff; color:#1e467b; transition: all 0.2s;
+    }
+    .chip-btn:hover { background:#dfeaff; transform: scale(1.05); }
+    .chip-del { background:#ffecec; color:#a22; }
+    .chip-del:hover { background:#ffdede; }
+    .targets-actions { margin-left:auto; display:flex; gap:8px; }
+
+    .targets-dist { 
+      width:100%; margin-top:10px; display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); 
+      gap:6px; 
+    }
+    @media (max-width:1100px){ .targets-dist{ grid-template-columns:repeat(3, minmax(180px,1fr)); } }
+    @media (max-width:800px){ .targets-dist{ grid-template-columns:repeat(2, minmax(180px,1fr)); } }
+    @media (max-width:520px){ .targets-dist{ grid-template-columns:1fr; } }
+    .targets-dist .row { 
+      display:flex; align-items:center; gap:8px; padding:6px 8px; background:#f5f6f7; 
+      border:1px solid #e2eaf7; border-radius:8px; font-size:0.94em; 
+    }
+    .targets-dist .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .targets-dist a { font-weight:700; color:#1e467b; text-decoration:none; }
+    .targets-dist a:hover { text-decoration: underline; }
+
+    /* Geschwindigkeits-Overlay */
+    .speed-overlay {
+      position: absolute; top: 70px; right: 20px; z-index: 1000;
+      background: white; border-radius: 12px; padding: 15px; width: 280px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1); border: 1px solid #e0e6ef;
+    }
+    .speed-overlay-title {
+      font-weight: bold; font-size: 14px; margin-bottom: 10px;
+      color: #1e467b; display: flex; align-items: center; gap: 6px;
+    }
+    .speed-list {
+      max-height: 200px; overflow-y: auto;
+    }
+    .speed-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px; border-radius: 6px; margin-bottom: 5px;
+      background: #f8fafc; border: 1px solid #e0e6ef;
+    }
+    .speed-item.violation {
+      background: #fee2e2; border-color: #fca5a5;
+      animation: pulse-violation 2s infinite;
+    }
+    @keyframes pulse-violation {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+    .speed-item.warning {
+      background: #fef3c7; border-color: #fcd34d;
+    }
+
+    /* Track-Panel (verschiebbar) */
+    .track-panel {
+      position:absolute; right:16px; top:90px; z-index:2500;
+      background:#ffffff; border:1px solid #cfe0ff; border-radius:10px;
+      box-shadow:0 10px 24px rgba(0,0,0,.12); width:320px; max-width:92vw;
+      user-select:none;
+    }
+    .track-head { 
+      display:flex; align-items:center; gap:8px; padding:10px 12px; 
+      background: linear-gradient(135deg, #f5f9ff 0%, #e7f0ff 100%); 
+      border-bottom:1px solid #e3edff; cursor:move; border-radius:10px 10px 0 0; 
+    }
+    .track-title { font-weight:800; color:#1e467b; font-size:0.98em; }
+    .track-body { padding:10px 12px; }
+    .track-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .track-actions .toggle { 
+      padding:6px 10px; border:1px solid #cbd7ea; border-radius:7px; 
+      background:#eef3fb; cursor:pointer; font-weight:600; transition: all 0.2s;
+    }
+    .track-actions .toggle:hover { background:#dfeaff; transform: scale(1.05); }
+    .track-actions .toggle.active { background:#1e467b; color:#fff; border-color:#1e467b; }
+    .track-close { 
+      margin-left:auto; border:none; background:#eef3fb; 
+      border-radius:8px; padding:6px 10px; cursor:pointer; transition: all 0.2s;
+    }
+    .track-close:hover { background:#dde8fb; transform: scale(1.05); }
+    .track-stats { 
+      margin-top: 10px; padding: 10px; background: #f8fafc; 
+      border-radius: 8px; font-size: 13px; 
+    }
+    .track-stat { 
+      display: flex; justify-content: space-between; padding: 3px 0; 
+      color: #374151; 
+    }
+
+    /* Zeitlabels */
+    .time-label {
+      position:absolute; transform:translate(-50%, -100%);
+      background: rgba(255,255,255,0.96);
+      border: 1px solid #b9cbe6;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #123d6b;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Orders modal */
+    .modal { 
+      position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; 
+      align-items:center; justify-content:center; z-index:3000; backdrop-filter: blur(2px);
+    }
+    .modal-box { 
+      background:#fff; border-radius:12px; width:min(1200px, 94vw); 
+      max-height:86vh; overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,0.2); 
+    }
+    .modal-head { 
+      padding:15px 20px; border-bottom:1px solid #e6eefc; display:flex; 
+      align-items:center; gap:10px; background: linear-gradient(135deg, #f5f9ff 0%, #fff 100%);
+    }
+    .modal-title { font-weight:800; color:#1e467b; font-size: 18px; }
+    .xbtn { 
+      margin-left:auto; border:none; background:#eef3fb; border-radius:8px; 
+      padding:8px 12px; cursor:pointer; transition: all 0.2s;
+    }
+    .xbtn:hover { background:#dde8fb; transform: scale(1.05); }
+    .modal-body { padding:15px 20px; }
+    table { width:100%; border-collapse:collapse; background:#fff; }
+    th, td { padding:10px 8px; border-bottom:1px solid #ecf1f9; font-size:0.93em; text-align:left; }
+    th { background:#f5faff; color:#1b3d60; font-weight:700; position: sticky; top: 0; z-index: 1; }
+    tr:hover { background: #f8fafc; }
+
+    /* Statistik-Panel */
+    .stats-panel {
+      position: absolute; left: 20px; bottom: 20px; z-index: 1000;
+      background: white; border-radius: 12px; padding: 15px; width: 320px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1); border: 1px solid #e0e6ef;
+    }
+    .stats-title { 
+      font-weight: bold; font-size: 14px; margin-bottom: 12px; 
+      color: #1e467b; display: flex; align-items: center; gap: 6px;
+    }
+    .stats-grid { 
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; 
+    }
+    .stat-card {
+      padding: 10px; background: #f8fafc; border-radius: 8px;
+      border: 1px solid #e0e6ef;
+    }
+    .stat-value { 
+      font-size: 20px; font-weight: bold; color: #1e467b; 
+      margin-bottom: 3px; 
+    }
+    .stat-label { 
+      font-size: 11px; color: #6b7280; text-transform: uppercase; 
+      letter-spacing: 0.5px; 
+    }
+
+    .traffic-info {
+      position: absolute; bottom: 30px; right: 20px; z-index: 100;
+      background: white; padding: 8px 12px; border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 13px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .traffic-legend {
+      display: flex; gap: 12px; align-items: center;
+    }
+    .traffic-item {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .traffic-line {
+      width: 20px; height: 4px; border-radius: 2px;
+    }
+
+    @media (max-width:900px){
+      #main-flex { flex-direction:column; }
+      #fahrer-sidebar {
+        flex-direction:row; gap:6px; padding:8px; width:100vw; min-width:0; max-width:100vw;
+        border-right:none; border-bottom:1px solid #e0e6ef; box-shadow:none; max-height:80px;
+        overflow-x:auto; overflow-y:hidden;
+      }
+      .sidebar-header { display: none; }
+      .fahrer-row { min-width:240px; }
+      .content-area { min-width:0; }
+      #map { height: calc(100vh - 220px); }
+      .speed-overlay { top: auto; bottom: 10px; right: 10px; width: 260px; }
+      .stats-panel { display: none; }
+      .traffic-info { bottom: 10px; right: 10px; font-size: 11px; }
+    }
+
+    /* ========== NEUE STYLES FÜR STRECKENÜBERWACHUNG UND ALARM ========== */
+    .bar button.monitoring { 
+      background: #2eba1a; color: #fff; animation: pulse-monitoring 2s infinite; 
+    }
+    .bar input[type="number"] { 
+      font-size: 1em; border-radius: 6px; border: 1px solid #ccd7e6; 
+      padding: 7px 10px; width: 90px;
+    }
+    @keyframes pulse-monitoring { 
+      0%, 100% { opacity: 1; } 
+      50% { opacity: 0.7; } 
+    }
+    
+    .alarm-popup {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: #ff4444; color: white; padding: 35px 45px; border-radius: 15px;
+      box-shadow: 0 12px 50px rgba(0,0,0,0.6); z-index: 10000; font-size: 1.4em;
+      font-weight: bold; text-align: center; animation: alarmShake 0.5s infinite;
+      display: none; min-width: 400px;
+    }
+    
+    @keyframes alarmShake {
+      0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+      25% { transform: translate(-50%, -50%) rotate(-2deg); }
+      75% { transform: translate(-50%, -50%) rotate(2deg); }
+    }
+    
+    .alarm-popup button {
+      margin-top: 20px; padding: 12px 28px; font-size: 0.85em; background: white;
+      color: #ff4444; border: none; border-radius: 8px; cursor: pointer; 
+      font-weight: bold; transition: all 0.2s;
+    }
+    
+    .alarm-popup button:hover {
+      background: #f5f5f5; transform: scale(1.05);
+    }
+    
+    .screen-flash { 
+      animation: flashScreen 0.5s infinite; 
+    }
+    
+    @keyframes flashScreen {
+      0%, 100% { background-color: #ffffff; }
+      50% { background-color: #ffcccc; }
+    }
+    
+    .route-monitoring-bar {
+      background: linear-gradient(135deg, #e8f5e9 0%, #f1f9f2 100%);
+      border: 2px solid #4caf50; margin: 8px 12px; padding: 12px 15px;
+      border-radius: 10px; display: none; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .route-monitoring-bar.active { 
+      display: block; animation: slideDown 0.3s ease-out;
+    }
+    
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Manuelle Route Wegpunkte */
+    .waypoint-marker {
+      width: 32px;
+      height: 32px;
+      background: #4285f4;
+      border: 3px solid white;
+      border-radius: 50%;
+      cursor: move;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    
+    .waypoint-marker:hover {
+      background: #1967d2;
+      transform: scale(1.15);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+    }
+    
+    @media (max-width: 768px) {
+      .alarm-popup { min-width: 300px; padding: 25px 30px; font-size: 1.2em; }
+    }
+  </style>
+</head>
+<body>
+  <div id="main-flex">
+    <div id="fahrer-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">🐼 PandaMatix</div>
+        <div class="sidebar-subtitle">Live GPS Tracking System</div>
+      </div>
+      <div class="sidebar-tools">
+        <button class="tool-btn" id="btn-all">✓ Alle</button>
+        <button class="tool-btn" id="btn-none">✗ Keine</button>
+      </div>
+      <div id="fahrer-list"></div>
+      <div id="standwarn-box" class="warning-box standwarn" style="display:none;">
+        <div class="warning-title">⏱ Standzeit > 5 min</div>
+        <div id="standwarn-list" class="warning-list"></div>
+      </div>
+      <div id="speedwarn-box" class="warning-box speedwarn" style="display:none;">
+        <div class="warning-title">⚠️ Geschwindigkeit > 120 km/h</div>
+        <div id="speedwarn-list" class="warning-list"></div>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <div class="bar">
+        <label>Zeitraum:</label>
+        <button id="btn-live" class="active">Live</button>
+        <button id="btn-2h">2h</button>
+        <button id="btn-24h">24h</button>
+        <button id="btn-14d">14d</button>
+        <input id="custom-date" type="date" />
+        <button id="btn-refresh">🔄 Aktualisieren</button>
+
+        <label style="margin-left:13px;">Adresse:</label>
+        <input type="text" id="address-input" placeholder="Adresse eingeben…" autocomplete="off" style="width:260px;" />
+        <button id="btn-search">Suchen</button>
+
+        <div style="display:flex; gap:8px; align-items:center; margin-left:12px;">
+          <button id="btn-orders" class="tool-btn">📦 Aufträge</button>
+          <button id="btn-dashboard" class="tool-btn">Dashboard</button>
+        </div>
+
+        <div class="toggles" style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+          <button id="btn-traffic" class="tool-btn" title="Live-Verkehr anzeigen">🚦 Verkehr</button>
+          <button id="btn-speeds" class="tool-btn" title="Geschwindigkeitsanzeige">⚡ Geschwindigkeiten</button>
+          <button id="btn-trails" class="tool-btn" title="Fahrer-Spuren anzeigen/ausblenden">Spuren zeigen</button>
+          <button id="btn-multi" class="tool-btn" title="Mehrere Fahrer-Routen gleichzeitig">Multi-Routen</button>
+          <button id="btn-chain" class="tool-btn" title="Ziele in Reihenfolge verbinden (One-Shot)">Kettenroute</button>
+
+          <label style="margin-left:6px;">Start: Fahrer</label>
+          <select id="chain-driver" style="min-width:86px;">
+            <option value="">–</option>
+            <option>40</option><option>41</option><option>42</option>
+            <option>43</option><option>44</option><option>45</option>
+          </select>
+
+          <label style="margin-left:6px;display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="chk-return-depot"> Rückkehr zum Depot
+          </label>
+
+          <button id="btn-clear-routes" class="tool-btn">🧹 Löschen</button>
+        </div>
+
+        <span id="status" style="color:#16842e;font-size:0.97em;margin-left:10px;"></span>
+
+        <!-- Autocomplete -->
+        <div id="search-suggestions" class="suggestions"><ul></ul></div>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-item">
+          <div class="status-indicator" id="connection-status"></div>
+          <span id="connection-text">Verbunden</span>
+        </div>
+        <div class="status-item">
+          <span id="active-drivers">0 Fahrer online</span>
+        </div>
+        <div class="status-item">
+          <span id="last-update">Aktualisiert: --:--</span>
+        </div>
+        <div class="status-item" style="margin-left:auto;">
+          <span id="speed-limit-info">⚡ Limit: 120 km/h</span>
+        </div>
+      </div>
+
+      <!-- ========== NEUE STRECKENÜBERWACHUNG STEUERUNG ========== -->
+      <div class="bar" style="background:#fff3cd; border-top:2px solid #ffc107; border-bottom:2px solid #ffc107;">
+        <label style="font-weight:700; color:#856404;">🚨 Streckenüberwachung:</label>
+        <button id="btn-set-route" class="tool-btn">Sollstrecke festlegen (aus Route)</button>
+        <button id="btn-manual-route" class="tool-btn">✏️ Manuelle Route zeichnen</button>
+        <button id="btn-clear-manual-route" class="tool-btn" style="display:none;">🗑️ Route löschen</button>
+        <label>Toleranz (m):</label>
+        <input type="number" id="tolerance-input" value="100" min="10" max="1000" step="10">
+        <button id="btn-start-monitoring" class="tool-btn">▶ Start Überwachung</button>
+        <button id="btn-stop-monitoring" class="tool-btn" style="display:none;">⏹ Stop Überwachung</button>
+        <span id="manual-route-hint" style="display:none; margin-left:10px; color:#856404; font-size:0.9em; font-weight:600;">
+          📍 Klicke auf die Karte um Wegpunkte zu setzen | Rechtsklick zum Löschen | Punkte sind verschiebbar
+        </span>
+      </div>
+      
+      <div id="route-monitoring-status" class="route-monitoring-bar">
+        <div style="font-weight:bold; font-size:1.1em; margin-bottom:8px; color:#2e7d32;">
+          ✅ Streckenüberwachung aktiv
+        </div>
+        <div id="monitoring-info" style="font-size:0.95em; color:#1b5e20;"></div>
+      </div>
+
+      <!-- Ziele -->
+      <div id="targets-bar" class="targets-bar" style="display:none;">
+        <div id="targets-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        <div class="targets-actions">
+          <button class="chip-btn" id="btn-distances">📢 Entfernungen & Zeiten</button>
+          <button class="chip-btn chip-del" id="btn-clear-targets">Alle Ziele löschen</button>
+        </div>
+        <div id="targets-distances" class="targets-dist" style="display:none;"></div>
+      </div>
+
+      <div id="map"></div>
+      
+      <!-- Traffic Info Legend -->
+      <div id="traffic-info" class="traffic-info" style="display:none;">
+        <span style="font-weight:600;">Live Verkehr:</span>
+        <div class="traffic-legend">
+          <div class="traffic-item">
+            <div class="traffic-line" style="background:#0f9d58;"></div>
+            <span>Flüssig</span>
+          </div>
+          <div class="traffic-item">
+            <div class="traffic-line" style="background:#f4b400;"></div>
+            <span>Zäh</span>
+          </div>
+          <div class="traffic-item">
+            <div class="traffic-line" style="background:#ea4335;"></div>
+            <span>Stau</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Speed Overlay -->
+  <div id="speed-overlay" class="speed-overlay" style="display:none;">
+    <div class="speed-overlay-title">
+      ⚡ Geschwindigkeiten
+      <button id="close-speed" style="margin-left:auto;border:none;background:#eef3fb;border-radius:6px;padding:4px 8px;cursor:pointer;">✕</button>
+    </div>
+    <div id="speed-list" class="speed-list"></div>
+  </div>
+
+  <!-- Track Panel -->
+  <div id="track-panel" class="track-panel" style="display:none;">
+    <div id="track-head" class="track-head">
+      <div class="track-title" id="track-title">🗺 Verlauf</div>
+      <button id="track-close" class="track-close">Schließen</button>
+    </div>
+    <div class="track-body">
+      <div style="font-size:0.93em;color:#3a5478;">Zeitraum:</div>
+      <div class="track-actions">
+        <button class="toggle" data-hours="12">12h</button>
+        <button class="toggle active" data-hours="24">24h</button>
+        <button class="toggle" data-hours="36">36h</button>
+        <button class="toggle" data-hours="72">72h</button>
+        <button class="toggle" id="track-reload" style="margin-left:auto;">Neu laden</button>
+      </div>
+      <div id="track-stats" class="track-stats" style="display:none;">
+        <div class="track-stat">
+          <span>Strecke:</span>
+          <span id="track-distance">-- km</span>
+        </div>
+        <div class="track-stat">
+          <span>Max. Geschwindigkeit:</span>
+          <span id="track-max-speed">-- km/h</span>
+        </div>
+        <div class="track-stat">
+          <span>Punkte:</span>
+          <span id="track-points">--</span>
+        </div>
+      </div>
+      <div id="track-msg" style="margin-top:6px;color:#6a7fa0;font-size:0.9em;"></div>
+    </div>
+  </div>
+
+  <!-- Statistics Panel -->
+  <div id="stats-panel" class="stats-panel" style="display:none;">
+    <div class="stats-title">
+      📊 Live Statistiken
+      <button id="close-stats" style="margin-left:auto;border:none;background:#eef3fb;border-radius:6px;padding:4px 8px;cursor:pointer;">✕</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-online">0</div>
+        <div class="stat-label">Fahrer Online</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-moving">0</div>
+        <div class="stat-label">In Bewegung</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-stopped">0</div>
+        <div class="stat-label">Gestoppt</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-violations">0</div>
+        <div class="stat-label">Überschreitungen</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orders Modal -->
+  <div id="orders-modal" class="modal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">📦 Aufträge</div>
+        <input id="orders-date" type="date" style="margin-left:10px;">
+        <input id="orders-search" type="text" placeholder="Suche…" style="margin-left:10px; width:240px;">
+        <button id="orders-reload" class="xbtn">Neu laden</button>
+        <button id="orders-close" class="xbtn">Schließen</button>
+      </div>
+      <div class="modal-body">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Art</th>
+              <th>Absender</th>
+              <th>Empfänger</th>
+              <th>Termine</th>
+              <th>Marker</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*** ===== KONFIG ===== ***/
+    const apiBase = window.location.origin;
+    const ORS_BASE = 'https://api.openrouteservice.org';
+    const ORS_KEY  = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImZmOWJkMjY4YzRjOTQ1NzQ5MjFiMDE3MWI2MjdiOTZmIiwiaCI6Im11cm11cjY0In0=';
+    const mapCenter = { lat: 51.5, lng: 10.1 };
+    const ALL_FAHRER = ["40","41","42","43","44","45"];
+    const colors = ["#e61e1e","#1e61e6","#2eba1a","#e68c1e","#a41ee6","#1eb3e6"];
+    const fahrerColors = Object.fromEntries(ALL_FAHRER.map((fid,i)=>[fid, colors[i % colors.length]]));
+    
+    // Geschwindigkeitslimit (km/h)
+    const SPEED_LIMIT = 120;
+    const SPEED_WARNING = 100;
+
+    /*** ===== STATE ===== ***/
+    let map, markers = {}, polylines = {}, lastPositions = {}, speedData = {};
+    let selectedFahrerSet = new Set(ALL_FAHRER);
+    let selectedPeriod = "live", customDate = "";
+    let showTrails = false;
+    let showTraffic = false;
+    let showSpeeds = false;
+    let trafficLayer = null;
+    let liveMode = true;
+    let updateInterval = null;
+    let routeLines = {};
+    let multiRoutes = false;
+    let currentlyFitting = false;
+    
+    // Fahrtrichtung (Pfeil)
+    let directionMarkers = {};
+    
+    // Ziele
+    let targets = [];
+    let activeTargetId = null;
+    let targetSeq = 1;
+    
+    // Kette / Startfahrer / Depot  
+    let chainStartFid = "";
+    let chainLine = null;
+    let returnDepot = false;
+    let depotLatLng = null;
+    
+    // ========== STRECKENÜBERWACHUNG VARIABLEN ==========
+    let monitoredRoute = null;
+    let monitoredFahrer = null;
+    let isMonitoring = false;
+    let monitoringInterval = null;
+    let toleranceMeters = 100;
+    let alarmActive = false;
+    let routeCorridorPolyline = null;
+    
+    // Manuelle Route
+    let manualRouteMode = false;
+    let manualWaypoints = [];
+    let manualWaypointMarkers = [];
+    let manualRoutePolyline = null;
+    let mapClickListener = null;
+    
+    // Track (floating)
+    let currentTrackFid = null;
+    let trackPolyline = null;
+    let trackTimeOverlays = [];
+    
+    // Orders cache
+    let ordersCache = [];
+    
+    // InfoWindow + kleiner Reverse-Geocode-Cache
+    let markerInfo;
+    const revCache = {};
+    async function reverseLabel(lat, lng){
+      const key = lat.toFixed(5)+","+lng.toFixed(5);
+      if (revCache[key]) return revCache[key];
+      try {
+        const qs = new URLSearchParams({ 'point.lat':lat, 'point.lon':lng, lang:'de' }).toString();
+        const r = await fetch(`${ORS_BASE}/geocode/reverse?${qs}`, { headers: { 'Authorization': ORS_KEY } });
+        const j = await r.json();
+        const label = j?.features?.[0]?.properties?.label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        revCache[key] = label;
+        return label;
+      } catch {
+        return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      }
+    }
+    
+    /*** ===== Helpers ===== ***/
+    const fmt = new Intl.DateTimeFormat('de-DE', { hour:'2-digit', minute:'2-digit' });
+    function groupByFahrerId(arr){ const out={}; arr.forEach(p=>{ if(p.fahrer_id){ (out[p.fahrer_id] ||= []).push(p);} }); return out; }
+    function getTimeRange() {
+      const now = new Date(); let start, end = now.toISOString();
+      if (selectedPeriod==='live' || selectedPeriod==='2h') start = new Date(now.getTime()-2*60*60*1000).toISOString();
+      else if (selectedPeriod==='24h') start = new Date(now.getTime()-24*60*60*1000).toISOString();
+      else if (selectedPeriod==='14d') start = new Date(now.getTime()-14*24*60*60*1000).toISOString();
+      else if (selectedPeriod==='custom' && customDate){ start = new Date(customDate+"T00:00:00").toISOString(); end = new Date(customDate+"T23:59:59").toISOString(); }
+      else start = new Date(now.getTime()-2*60*60*1000).toISOString();
+      return { start, end };
+    }
+    function truncate(s,n=34){ return s && s.length>n ? s.slice(0,n-1)+'…' : (s||''); }
+    function clearRouteLines(){ Object.values(routeLines).forEach(l=>{ try{ l.setMap(null);}catch{} }); routeLines = {}; }
+    function cleanupRouteLines(){
+      Object.keys(routeLines).forEach(fid=>{
+        if(!selectedFahrerSet.has(fid) || !lastPositions[fid]){
+          try{ routeLines[fid].setMap(null);}catch{}
+          delete routeLines[fid];
+        }
+      });
+    }
+    function clearChain(){ if(chainLine){ chainLine.setMap(null); chainLine=null; } }
+
+    // Bearing in Grad (0–360) zwischen zwei Punkten
+    function bearing(lat1,lng1,lat2,lng2){
+      const toRad = d=>d*Math.PI/180, toDeg = r=>r*180/Math.PI;
+      const φ1 = toRad(lat1), φ2 = toRad(lat2), Δλ = toRad(lng2 - lng1);
+      const y = Math.sin(Δλ) * Math.cos(φ2);
+      const x = Math.cos(φ1)*Math.sin(φ2) - Math.sin(φ1)*Math.cos(φ2)*Math.cos(Δλ);
+      return (toDeg(Math.atan2(y,x)) + 360) % 360;
+    }
+    
+    // Geschwindigkeit berechnen (km/h) aus zwei GPS-Punkten
+    function calculateSpeed(p1, p2) {
+      if (!p1 || !p2 || !p1.timestamp || !p2.timestamp) return 0;
+      
+      const timeDiff = Math.abs(new Date(p2.timestamp) - new Date(p1.timestamp)) / 1000; // Sekunden
+      if (timeDiff === 0 || timeDiff > 300) return 0; // Ignore if > 5 min
+      
+      // Haversine-Formel für Distanz
+      const R = 6371; // Erdradius in km
+      const dLat = (p2.lat - p1.lat) * Math.PI / 180;
+      const dLon = (p2.lng - p1.lng) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(p1.lat * Math.PI / 180) * Math.cos(p2.lat * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      const distance = R * c; // km
+      
+      const speed = (distance / timeDiff) * 3600; // km/h
+      return speed > 250 ? 0 : speed; // Filter unrealistic speeds
+    }
+    
+    /*** ===== ORS (direkt) ===== ***/
+    function orsHeadersJSON(){ return { 'Authorization': ORS_KEY, 'Content-Type':'application/json' }; }
+    function orsHeaders(){ return { 'Authorization': ORS_KEY }; }
+
+    async function orsGeocode(text){
+      const qs = new URLSearchParams({ text, size:'1', lang:'de' }).toString();
+      const r = await fetch(`${ORS_BASE}/geocode/search?${qs}`, { headers: orsHeaders() });
+      if(!r.ok) return null; const j=await r.json(); const f=j.features?.[0]; if(!f) return null;
+      const [lon,lat]=f.geometry.coordinates; return {lat, lng:lon, label:f.properties.label||text};
+    }
+    async function orsAutocomplete(text){
+      const qs = new URLSearchParams({ text, size:'6', lang:'de' }).toString();
+      const r = await fetch(`${ORS_BASE}/geocode/autocomplete?${qs}`, { headers: orsHeaders() });
+      if(!r.ok) return []; const j=await r.json();
+      return (j.features||[]).map(f=>{ const [lon,lat]=f.geometry.coordinates; return {label:f.properties.label||f.properties.name, lat, lng:lon}; });
+    }
+    async function orsReverse(lat,lng){
+      const qs = new URLSearchParams({ 'point.lat':lat, 'point.lon':lng, lang:'de' }).toString();
+      const r = await fetch(`${ORS_BASE}/geocode/reverse?${qs}`, { headers: orsHeaders() });
+      if(!r.ok) return `${lat.toFixed(5)}, ${lng.toFixed(5)}`; const j=await r.json();
+      return j.features?.[0]?.properties?.label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    }
+    async function orsDirectionsMulti(coordsLngLat){
+      const r = await fetch(`${ORS_BASE}/v2/directions/driving-car/geojson`, {
+        method:'POST', headers: orsHeadersJSON(), body:JSON.stringify({coordinates:coordsLngLat})
+      });
+      if(!r.ok) throw new Error('ORS directions failed'); return r.json();
+    }
+    async function orsMatrix(locations){
+      const r = await fetch(`${ORS_BASE}/v2/matrix/driving-car`, {
+        method:'POST', headers: orsHeadersJSON(), body:JSON.stringify({locations, metrics:['distance','duration']})
+      });
+      if(!r.ok) throw new Error('ORS matrix failed'); return r.json();
+    }
+
+    /* === ORS Map Matching via Backend-Proxy (kein CORS) === */
+    async function orsMapMatchLngLat(coordsLngLat, timestampsSec){
+      const r = await fetch(`${apiBase}/api/ors/match`, {
+        method: 'POST',
+        headers: { 'Content-Type':'application/json' },
+        body: JSON.stringify({
+          coordinates: coordsLngLat,
+          timestamps: Array.isArray(timestampsSec) ? timestampsSec : undefined
+        })
+      });
+      if(!r.ok) throw new Error(`match proxy failed (${r.status})`);
+      const j = await r.json();
+      const arr = j?.features?.[0]?.geometry?.coordinates || [];
+      return arr.map(([lng,lat])=>({lat,lng}));
+    }
+    async function orsMapMatchChunked(rows, chunkSize=90, overlap=2){
+      if(!rows || rows.length<2) return rows.map(p=>({lat:p.lat,lng:p.lng}));
+      const out = [];
+      for(let i=0;i<rows.length;i += (chunkSize - overlap)){
+        const slice = rows.slice(i, Math.min(rows.length, i+chunkSize));
+        const coords = slice.map(p=>[p.lng, p.lat]);
+        const ts = slice.map(p=> Math.floor(new Date(p.timestamp).getTime()/1000));
+        let matched = [];
+        try { matched = await orsMapMatchLngLat(coords, ts); } catch(e){ matched = []; }
+        if(out.length && matched.length){ matched.shift(); }
+        out.push(...(matched.length? matched : slice.map(p=>({lat:p.lat,lng:p.lng}))));
+        if(i+chunkSize >= rows.length) break;
+      }
+      return out;
+    }
+
+    /*** ===== GPS (dein Backend) ===== ***/
+    async function fetchGpsRange(fromISO, toISO) {
+      const url = `${apiBase}/api/gps/alle?von=${encodeURIComponent(fromISO)}&bis=${encodeURIComponent(toISO)}`;
+      try{
+        const r = await fetch(url);
+        if (!r.ok) return [];
+        const data = await r.json();
+        return Array.isArray(data) ? data : [];
+      }catch(e){
+        console.warn('fetchGpsRange failed', e);
+        return [];
+      }
+    }
+    function sortByTimestampAsc(rows) { return rows.slice().sort((a,b)=> new Date(a.timestamp) - new Date(b.timestamp)); }
+
+    /*** ===== Map Init ===== ***/
+    async function initMap(){
+      // Zeitlabel-Overlay-Klasse
+      window.TimeLabelOverlay = class extends google.maps.OverlayView {
+        constructor(position, text, map){
+          super();
+          this.position = position;
+          this.text = text;
+          this.div = null;
+          this.setMap(map);
+        }
+        onAdd(){
+          const div = document.createElement('div');
+          div.className = 'time-label';
+          div.textContent = this.text;
+          this.div = div;
+          this.getPanes().overlayLayer.appendChild(div);
+        }
+        draw(){
+          if(!this.div) return;
+          const proj = this.getProjection();
+          const px   = proj.fromLatLngToDivPixel(this.position);
+          this.div.style.left = px.x + 'px';
+          this.div.style.top  = px.y + 'px';
+        }
+        onRemove(){
+          if(this.div && this.div.parentNode){ this.div.parentNode.removeChild(this.div); }
+          this.div = null;
+        }
+      };
+
+      map = new google.maps.Map(document.getElementById("map"), {
+        zoom: 6, 
+        center: {lat:51.5,lng:10.1}, 
+        mapTypeId: 'roadmap',
+        streetViewControl:false, 
+        mapTypeControl:true, // Map Type Control aktiviert für Satellite/Map Toggle
+        fullscreenControl:true
+      });
+
+      // Traffic Layer initialisieren
+      trafficLayer = new google.maps.TrafficLayer();
+
+      // InfoWindow initialisieren
+      markerInfo = new google.maps.InfoWindow();
+
+      // Depot (Zeitz)
+      try { const dep = await orsGeocode('Geraer Straße 13, 06712 Zeitz'); if (dep) depotLatLng = new google.maps.LatLng(dep.lat, dep.lng); } catch {}
+
+      // Rechtsklick: Ziel hinzufügen
+      map.addListener('rightclick', async (e)=>{
+        const pos=e.latLng; const label=await orsReverse(pos.lat(),pos.lng()).catch(()=>null);
+        addTarget(pos, label||`Ziel ${targetSeq}`);
+      });
+
+      setupTopBar();
+      setupSearchUI();
+      setupTrackPanelDrag();
+      setupOrdersModal();
+      setupStatsPanel();
+      buildFahrerSidebar({});
+      fetchAndRender();
+      
+      // Auto-Update für Live-Modus
+      updateInterval = setInterval(() => {
+        if (liveMode) fetchAndRender();
+      }, 5000);
+    }
+
+    function setupTopBar(){
+      document.getElementById('btn-live').onclick = ()=>{selectedPeriod='live';liveMode=true;customDate='';setActiveBtn('btn-live');fetchAndRender();};
+      document.getElementById('btn-2h').onclick  = ()=>{selectedPeriod='2h';liveMode=false;customDate='';setActiveBtn('btn-2h');fetchAndRender();};
+      document.getElementById('btn-24h').onclick = ()=>{selectedPeriod='24h';liveMode=false;customDate='';setActiveBtn('btn-24h');fetchAndRender();};
+      document.getElementById('btn-14d').onclick = ()=>{selectedPeriod='14d';liveMode=false;customDate='';setActiveBtn('btn-14d');fetchAndRender();};
+      document.getElementById('custom-date').onchange = function(){ if(this.value){selectedPeriod='custom';liveMode=false;customDate=this.value;clearActiveBtns();fetchAndRender();}};
+      document.getElementById('btn-refresh').onclick = ()=>{ fetchAndRender(); cleanupRouteLines(); };
+
+      document.getElementById('btn-all').onclick  = ()=>{ selectedFahrerSet=new Set(ALL_FAHRER); buildFahrerSidebar(lastDataByFahrer); renderDrivers(lastDataByFahrer); updateStandwarn(lastDataByFahrer); clearRouteLines(); };
+      document.getElementById('btn-none').onclick = ()=>{ selectedFahrerSet=new Set();          buildFahrerSidebar(lastDataByFahrer); renderDrivers(lastDataByFahrer); updateStandwarn(lastDataByFahrer); clearRouteLines(); };
+
+      document.getElementById('btn-orders').onclick = openOrdersModal;
+      document.getElementById('btn-dashboard').onclick = ()=>{ window.open('https://www.pandamatix.de','_blank'); };
+
+      // TRAFFIC TOGGLE
+      document.getElementById('btn-traffic').onclick = ()=>{
+        showTraffic = !showTraffic;
+        document.getElementById('btn-traffic').classList.toggle('active', showTraffic);
+        document.getElementById('traffic-info').style.display = showTraffic ? 'flex' : 'none';
+        if(showTraffic){
+          trafficLayer.setMap(map);
+        } else {
+          trafficLayer.setMap(null);
+        }
+      };
+
+      // SPEEDS TOGGLE
+      document.getElementById('btn-speeds').onclick = ()=>{
+        showSpeeds = !showSpeeds;
+        document.getElementById('btn-speeds').classList.toggle('active', showSpeeds);
+        if(showSpeeds){
+          updateSpeedOverlay();
+        } else {
+          document.getElementById('speed-overlay').style.display = 'none';
+        }
+      };
+
+      document.getElementById('btn-trails').onclick = ()=>{
+        showTrails = !showTrails;
+        document.getElementById('btn-trails').classList.toggle('active', showTrails);
+        if(!showTrails){
+          Object.values(polylines).forEach(p=>{ try{ p.setMap(null);}catch{} });
+          polylines = {};
+        }
+        renderDrivers(lastDataByFahrer);
+      };
+
+      document.getElementById('btn-multi').onclick = ()=>{
+        multiRoutes = !multiRoutes;
+        document.getElementById('btn-multi').classList.toggle('active', multiRoutes);
+      };
+      document.getElementById('btn-chain').onclick = async ()=>{ await drawChain(); };
+      document.getElementById('chain-driver').onchange = (e)=>{ chainStartFid = e.target.value || ""; };
+      document.getElementById('chk-return-depot').onchange = (e)=>{ returnDepot = !!(e.target.checked); };
+      document.getElementById('btn-clear-routes').onclick = ()=>{ clearRouteLines(); clearChain(); clearTrack(); };
+      document.getElementById('btn-clear-targets').onclick = ()=>{ clearAllTargets(); };
+      document.getElementById('btn-distances').onclick = computeDistancesOnce;
+    }
+    function clearActiveBtns(){ ['btn-live','btn-2h','btn-24h','btn-14d'].forEach(id=>document.getElementById(id).classList.remove('active')); }
+    function setActiveBtn(id){ clearActiveBtns(); document.getElementById(id).classList.add('active'); }
+
+    /* Suche + Autocomplete */
+    function setupSearchUI(){
+      const input = document.getElementById('address-input');
+      const suggBox = document.getElementById('search-suggestions');
+      const suggList = suggBox.querySelector('ul');
+      let debounceTimer=null, items=[], active=-1;
+
+      function position(){
+        const r=input.getBoundingClientRect();
+        suggBox.style.left=(r.left+window.scrollX)+'px';
+        suggBox.style.top=(r.bottom+window.scrollY+6)+'px';
+        suggBox.style.minWidth=r.width+'px';
+      }
+      function open(list){
+        items=list||[]; suggList.innerHTML=items.map((it,i)=>`<li data-i="${i}">${it.label}</li>`).join('')||'<li style="color:#789;">Keine Treffer</li>';
+        suggBox.style.display = items.length?'block':'none'; position(); active=-1;
+        Array.from(suggList.querySelectorAll('li[data-i]')).forEach(li=>{
+          li.addEventListener('mousedown',(e)=>{e.preventDefault(); pick(+li.dataset.i);});
+        });
+      }
+      function close(){ suggBox.style.display='none'; items=[]; active=-1; }
+      function highlight(){ Array.from(suggList.children).forEach(el=>el.classList.remove('active')); if(active>=0&&suggList.children[active]) suggList.children[active].classList.add('active'); }
+      async function query(){ const q=input.value.trim(); if(q.length<3){ close(); return; } const res=await orsAutocomplete(q).catch(()=>[]); open(res); }
+      function pick(i){
+        const it=items[i]; if(!it) return;
+        const pos=new google.maps.LatLng(it.lat,it.lng);
+        addTarget(pos,it.label,true);
+        input.blur(); close();
+      }
+
+      input.addEventListener('input',()=>{ clearTimeout(debounceTimer); debounceTimer=setTimeout(query,250); });
+      input.addEventListener('keydown',(e)=>{
+        if(suggBox.style.display==='block' && items.length){
+          if(e.key==='ArrowDown'){ e.preventDefault(); active=(active+1)%items.length; highlight(); }
+          else if(e.key==='ArrowUp'){ e.preventDefault(); active=(active-1+items.length)%items.length; highlight(); }
+          else if(e.key==='Enter'){ e.preventDefault(); pick(active>=0?active:0); }
+          else if(e.key==='Escape'){ close(); }
+        } else if(e.key==='Enter'){ e.preventDefault(); document.getElementById('btn-search').click(); }
+      });
+      window.addEventListener('resize',position); window.addEventListener('scroll',position,true);
+      document.addEventListener('click',(e)=>{ if(!suggBox.contains(e.target)&&e.target!==input) close(); });
+
+      document.getElementById('btn-search').onclick = async ()=>{
+        const q=input.value.trim(); if(!q) return;
+        const res=await orsGeocode(q); if(!res) return alert('Adresse nicht gefunden.');
+        const pos=new google.maps.LatLng(res.lat,res.lng);
+        addTarget(pos,res.label,true);
+        close();
+      };
+      
+      // ========== STRECKENÜBERWACHUNG EVENT LISTENER ==========
+      document.getElementById('btn-set-route').onclick = ()=>{ setMonitoredRoute(); };
+      document.getElementById('btn-manual-route').onclick = ()=>{ toggleManualRouteMode(); };
+      document.getElementById('btn-clear-manual-route').onclick = ()=>{ clearManualRoute(); };
+      document.getElementById('btn-start-monitoring').onclick = ()=>{ startMonitoring(); };
+      document.getElementById('btn-stop-monitoring').onclick = ()=>{ stopMonitoring(); };
+    }
+
+    /*** Ziele ***/
+    function addTarget(latlng, label, setActive=false){
+      const id='t'+(targetSeq++);
+      const marker=new google.maps.Marker({
+        map, position:latlng,
+        icon:{url:"https://maps.gstatic.com/intl/en_us/mapfiles/markers2/measle.png", scaledSize:new google.maps.Size(16,16)},
+        label:String(targets.length+1)
+      });
+      marker.addListener('click',()=> setActiveTarget(id));
+      targets.push({id, marker, latlng, label:label||id});
+      if(setActive || activeTargetId===null) setActiveTarget(id);
+      renderTargetsBar();
+    }
+    function setActiveTarget(id){ activeTargetId=id; renderTargetsBar(); }
+    function removeTarget(id){
+      const idx=targets.findIndex(t=>t.id===id);
+      if(idx>=0){
+        targets[idx].marker.setMap(null); targets.splice(idx,1);
+        targets.forEach((t,i)=> t.marker.setLabel(String(i+1)));
+        if(activeTargetId===id) activeTargetId=targets.length?targets[0].id:null;
+        renderTargetsBar();
+      }
+    }
+    function clearAllTargets(){
+      targets.forEach(t=>t.marker.setMap(null)); targets=[]; activeTargetId=null;
+      renderTargetsBar(); clearRouteLines(); clearChain();
+      const box=document.getElementById('targets-distances'); box.style.display='none'; box.innerHTML='';
+    }
+    function renderTargetsBar(){
+      const bar=document.getElementById('targets-bar'); const list=document.getElementById('targets-list');
+      if(!targets.length){ bar.style.display='none'; list.innerHTML=''; return; }
+      bar.style.display='flex';
+      list.innerHTML = targets.map((t,idx)=>`
+        <div class="target-chip ${t.id===activeTargetId?'active':''}" data-id="${t.id}" title="${t.label}">
+          <span><b>${idx+1}.</b> ${truncate(t.label)}</span>
+          <div class="chip-actions">
+            <button class="chip-btn" data-act="route">Route</button>
+            <button class="chip-btn chip-del" data-act="del">✖</button>
+          </div>
+        </div>
+      `).join('');
+      Array.from(list.querySelectorAll('.target-chip')).forEach(chip=>{
+        const id=chip.getAttribute('data-id');
+        chip.addEventListener('click',(e)=>{ if(e.target.dataset.act) return; setActiveTarget(id); });
+        chip.querySelector('[data-act="route"]').addEventListener('click',(e)=>{ e.stopPropagation(); setActiveTarget(id); });
+        chip.querySelector('[data-act="del"]').addEventListener('click',(e)=>{ e.stopPropagation(); removeTarget(id); });
+      });
+    }
+    function getActiveTargetLatLng(){ const t=targets.find(x=>x.id===activeTargetId); return t?t.latlng:null; }
+
+    /*** Sidebar Fahrerauswahl ***/
+    function buildFahrerSidebar(data){
+      const container=document.getElementById('fahrer-list');
+      const now=Date.now(); let html="";
+      ALL_FAHRER.forEach(fid=>{
+        const color=fahrerColors[fid];
+        const last=data[fid]&&data[fid].length?data[fid][data[fid].length-1]:null;
+        const isOnline = last && (now - new Date(last.timestamp).getTime() < 10*60*1000);
+        const speed = speedData[fid] || 0;
+        const speedClass = speed > SPEED_LIMIT ? 'speed-violation' : 
+                          speed > SPEED_WARNING ? 'speed-warning' : '';
+        const pulseClass = isOnline ? 'pulsing' : '';
+        html+=`
+          <div class="fahrer-row ${isOnline?'':'fahrer-offline'}" data-fid="${fid}">
+            <input type="checkbox" class="fahrer-checkbox" id="chk-${fid}" ${selectedFahrerSet.has(fid)?'checked':''} data-fid="${fid}" onclick="event.stopPropagation();">
+            <span class="color-dot ${pulseClass}" style="background:${color};color:${color}"></span>
+            <span class="fahrer-label">Fahrer ${fid}</span>
+            ${speed > 0 ? `<span class="fahrer-speed ${speedClass}">${Math.round(speed)} km/h</span>` : ''}
+            <button class="tool-btn sm" data-track="${fid}" onclick="event.stopPropagation();">Verlauf</button>
+          </div>`;
+      });
+      container.innerHTML=html;
+
+      ALL_FAHRER.forEach(fid=>{
+        const chk=document.getElementById(`chk-${fid}`);
+        if(chk) chk.onchange=()=>{ if(chk.checked) selectedFahrerSet.add(fid); else selectedFahrerSet.delete(fid);
+          renderDrivers(lastDataByFahrer); updateStandwarn(lastDataByFahrer); updateStatistics(lastDataByFahrer); clearRouteLines();
+        };
+      });
+      container.querySelectorAll('.fahrer-row').forEach(el=>{
+        el.addEventListener('click',()=>{ const fid=el.getAttribute('data-fid'); focusDriver(fid); });
+      });
+      container.querySelectorAll('button[data-track]').forEach(btn=>{
+        btn.addEventListener('click',()=> openTrackPanel(btn.getAttribute('data-track')));
+      });
+    }
+    function focusDriver(fid){
+      const last=lastPositions[fid]; if(!last) return;
+      currentlyFitting = true;
+      map.panTo({lat:last.lat,lng:last.lng}); map.setZoom(13);
+      setTimeout(()=>{ currentlyFitting = false; }, 400);
+    }
+
+    /*** Daten holen & rendern ***/
+    let lastDataByFahrer={};
+    async function fetchAndRender(){
+      const {start,end}=getTimeRange(); document.getElementById('status').textContent='Lade...';
+      document.getElementById('last-update').textContent = 'Aktualisiert: ' + new Date().toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+      try{
+        const resp=await fetch(`${apiBase}/api/gps/alle?von=${encodeURIComponent(start)}&bis=${encodeURIComponent(end)}`);
+        let rows=await resp.json(); if(!Array.isArray(rows)) rows=[];
+        const data=groupByFahrerId(rows); lastDataByFahrer=data;
+        
+        // Berechne Geschwindigkeiten
+        speedData = {};
+        Object.entries(data).forEach(([fid, points]) => {
+          if(points.length >= 2){
+            const lastTwo = points.slice(-2);
+            speedData[fid] = calculateSpeed(lastTwo[0], lastTwo[1]);
+          }
+        });
+
+        buildFahrerSidebar(data); renderDrivers(data); updateStandwarn(data); updateStatistics(data); cleanupRouteLines();
+        // Speed Overlay nur updaten wenn explizit aktiviert
+        if(showSpeeds) updateSpeedOverlay();
+        document.getElementById('status').textContent='Aktualisiert: '+(new Date()).toLocaleTimeString();
+        document.getElementById('connection-status').classList.remove('offline');
+        document.getElementById('connection-text').textContent = 'Verbunden';
+      }catch(e){ 
+        document.getElementById('status').textContent='Fehler beim Laden!'; console.error(e); 
+        document.getElementById('connection-status').classList.add('offline');
+        document.getElementById('connection-text').textContent = 'Offline';
+      }
+    }
+    function renderDrivers(data){
+      // Clear previous
+      Object.values(markers).forEach(m=>m.setMap(null));
+      Object.values(polylines).forEach(p=>p.setMap(null));
+      Object.values(directionMarkers).forEach(m=>m.setMap(null));
+      markers={}; polylines={}; directionMarkers={}; lastPositions={};
+      
+      let onlineCount = 0;
+
+      const fahrerToRender=ALL_FAHRER.filter(fid=>selectedFahrerSet.has(fid));
+      for(const fid of fahrerToRender){
+        const positions=data[fid]||[]; if(!positions.length) continue;
+        const color=fahrerColors[fid];
+
+        if(showTrails){
+          const path=positions.map(p=>({lat:p.lat,lng:p.lng}));
+          const polyline = new google.maps.Polyline({
+            path,
+            map,
+            strokeColor:color,
+            strokeOpacity:0.84,
+            strokeWeight:5
+          });
+          
+          // Hover-Event für Polyline
+          google.maps.event.addListener(polyline, 'mouseover', function(event) {
+            // Finde nächsten GPS-Punkt
+            let nearestPoint = null;
+            let minDist = Infinity;
+            
+            positions.forEach(p => {
+              const dist = Math.sqrt(
+                Math.pow(p.lat - event.latLng.lat(), 2) + 
+                Math.pow(p.lng - event.latLng.lng(), 2)
+              );
+              if(dist < minDist){
+                minDist = dist;
+                nearestPoint = p;
+              }
+            });
+            
+            if(nearestPoint){
+              // Berechne Geschwindigkeit zu diesem Punkt
+              const idx = positions.indexOf(nearestPoint);
+              let speed = 0;
+              if(idx > 0){
+                speed = calculateSpeed(positions[idx-1], nearestPoint);
+              }
+              
+              const when = new Date(nearestPoint.timestamp);
+              const timeText = when.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+              
+              // Reverse Geocoding mit Cache
+              reverseLabel(nearestPoint.lat, nearestPoint.lng).then(addr => {
+                const speedText = speed > 0 ? `<br><b>Geschwindigkeit:</b> ${Math.round(speed)} km/h` : '';
+                const html = `
+                  <div style="padding:8px;min-width:200px;">
+                    <div style="color:${color};font-weight:bold;margin-bottom:5px;">Fahrer ${fid}</div>
+                    <div><b>Zeit:</b> ${timeText}</div>
+                    <div><b>Position:</b> ${addr}</div>
+                    ${speedText}
+                  </div>`;
+                markerInfo.setContent(html);
+                markerInfo.setPosition(event.latLng);
+                markerInfo.open(map);
+              });
+            }
+          });
+          
+          google.maps.event.addListener(polyline, 'mouseout', function() {
+            markerInfo.close();
+          });
+          
+          polylines[fid] = polyline;
+        }
+
+        const last=positions[positions.length-1]; lastPositions[fid]=last;
+        const now = Date.now();
+        const isOnline = (now - new Date(last.timestamp).getTime() < 10*60*1000);
+        if(isOnline) onlineCount++;
+        
+        const speed = speedData[fid] || 0;
+        const isViolation = speed > SPEED_LIMIT;
+
+        // Truck-Icon (alte Darstellung)
+        markers[fid]=new google.maps.Marker({
+          map, position:{lat:last.lat,lng:last.lng}, title:"Fahrer "+fid,
+          icon:{url:`https://maps.gstatic.com/mapfiles/ms2/micons/truck.png`, scaledSize:new google.maps.Size(32,32)},
+          animation: isViolation ? google.maps.Animation.BOUNCE : null
+        });
+
+        // Fahrtrichtungspfeil (aus den letzten zwei Punkten) - BUNTE PFEILE!
+        if(positions.length>=2){
+          const prev = positions[positions.length-2];
+          const hdg = bearing(prev.lat, prev.lng, last.lat, last.lng);
+          directionMarkers[fid] = new google.maps.Marker({
+            map,
+            position: {lat:last.lat, lng:last.lng},
+            icon: {
+              path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+              scale: 4,
+              rotation: hdg,
+              strokeColor: color,
+              strokeOpacity: 0.95,
+              fillColor: color,
+              fillOpacity: 0.8
+            },
+            clickable: false,
+            zIndex: 999
+          });
+        }
+
+        // InfoWindow (Hover/Klick)
+        const when = new Date(last.timestamp);
+        const timeText = when.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+        async function openMarkerInfo(){
+          const addr = await reverseLabel(last.lat, last.lng);
+          const speedText = speed > 0 ? `<div style="color:${isViolation?'red':'green'}">⚡ ${Math.round(speed)} km/h</div>` : '';
+          const html = `
+            <div style="min-width:240px">
+              <div><b>Fahrer ${fid}</b></div>
+              <div>${timeText}</div>
+              ${speedText}
+              <div style="color:#345">${addr}</div>
+            </div>`;
+          markerInfo.setContent(html);
+          markerInfo.open(map, markers[fid]);
+        }
+        markers[fid].addListener("mouseover", openMarkerInfo);
+        markers[fid].addListener("click", openMarkerInfo);
+
+        markers[fid].addListener("click",()=> openTrackPanel(fid));
+      }
+      
+      document.getElementById('active-drivers').textContent = `${onlineCount} Fahrer online`;
+    }
+
+    /*** Standzeit ***/
+    function computeStandMinutes(points){
+      if(!points||points.length<2) return 0;
+      const last=points[points.length-1]; let standSince=null;
+      for(let i=points.length-2;i>=0;--i){
+        const moved=(Math.abs(points[i].lat-last.lat)>0.0002)||(Math.abs(points[i].lng-last.lng)>0.0002);
+        if(moved){ standSince=new Date(points[i+1].timestamp); break; }
+      }
+      if(!standSince) standSince=new Date(points[0].timestamp);
+      return ((new Date(last.timestamp)-standSince)/60000);
+    }
+    function updateStandwarn(data){
+      const standBox=document.getElementById('standwarn-box');
+      const standList=document.getElementById('standwarn-list');
+      const speedBox=document.getElementById('speedwarn-box');
+      const speedList=document.getElementById('speedwarn-list');
+      let standPills=[],speedPills=[];
+      
+      for(const fid of ALL_FAHRER){
+        const pts=data[fid]||[]; if(!pts.length) continue;
+        const mins=computeStandMinutes(pts); 
+        if(mins>5){
+          standPills.push(`<span class="warning-pill"><span style="width:10px;height:10px;border-radius:50%;background:${fahrerColors[fid]};display:inline-block;"></span>Fahrer ${fid}: ${mins.toFixed(1)} min</span>`);
+        }
+        
+        const speed = speedData[fid] || 0;
+        if(speed > SPEED_LIMIT){
+          speedPills.push(`<span class="warning-pill" style="background:#fee2e2;border-color:#fca5a5;"><span style="width:10px;height:10px;border-radius:50%;background:${fahrerColors[fid]};display:inline-block;"></span>Fahrer ${fid}: ${Math.round(speed)} km/h</span>`);
+        }
+      }
+      
+      if(standPills.length){ standList.innerHTML=standPills.join(''); standBox.style.display='block'; }
+      else { standList.innerHTML=''; standBox.style.display='none'; }
+      
+      if(speedPills.length){ speedList.innerHTML=speedPills.join(''); speedBox.style.display='block'; }
+      else { speedList.innerHTML=''; speedBox.style.display='none'; }
+    }
+
+    function updateSpeedOverlay(){
+      const overlay = document.getElementById('speed-overlay');
+      const list = document.getElementById('speed-list');
+      
+      // Nur anzeigen wenn aktiviert
+      if(!showSpeeds){
+        overlay.style.display = 'none';
+        return;
+      }
+      
+      // Alle Fahrer mit Geschwindigkeit
+      let allSpeeds = [];
+      Object.entries(speedData).forEach(([fid, speed]) => {
+        if(selectedFahrerSet.has(fid) && speed > 0){
+          allSpeeds.push({fid, speed});
+        }
+      });
+      
+      if(allSpeeds.length > 0){
+        allSpeeds.sort((a,b) => b.speed - a.speed);
+        overlay.style.display = 'block';
+        
+        list.innerHTML = allSpeeds.map(item => {
+          const isViolation = item.speed > SPEED_LIMIT;
+          const isWarning = item.speed > SPEED_WARNING && !isViolation;
+          const className = isViolation ? 'violation' : isWarning ? 'warning' : '';
+          
+          return `
+            <div class="speed-item ${className}">
+              <span>
+                <span style="width:10px;height:10px;border-radius:50%;background:${fahrerColors[item.fid]};display:inline-block;margin-right:8px;"></span>
+                Fahrer ${item.fid}
+              </span>
+              <span style="font-weight:bold;">${Math.round(item.speed)} km/h</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        overlay.style.display = 'none';
+      }
+    }
+
+    function updateStatistics(data){
+      const now = Date.now();
+      let online = 0, moving = 0, stopped = 0, violations = 0;
+      
+      Object.entries(data).forEach(([fid, points]) => {
+        if(!selectedFahrerSet.has(fid)) return;
+        if(!points.length) return;
+        
+        const last = points[points.length-1];
+        const age = now - new Date(last.timestamp).getTime();
+        
+        if(age < 10*60*1000){ // Online wenn < 10 min alt
+          online++;
+          
+          // Check if moving
+          const standMinutes = computeStandMinutes(points);
+          if(standMinutes < 5){
+            moving++;
+          } else {
+            stopped++;
+          }
+          
+          // Check speed violations
+          const speed = speedData[fid] || 0;
+          if(speed > SPEED_LIMIT){
+            violations++;
+          }
+        }
+      });
+      
+      document.getElementById('stat-online').textContent = online;
+      document.getElementById('stat-moving').textContent = moving;
+      document.getElementById('stat-stopped').textContent = stopped;
+      document.getElementById('stat-violations').textContent = violations;
+    }
+
+    /*** Fahrer->Ziel Route ***/
+    async function drawRouteWithORS(coordsLngLat, color='#1e467b'){
+      const geo=await orsDirectionsMulti(coordsLngLat);
+      const pts=geo?.features?.[0]?.geometry?.coordinates||[]; if(!pts.length) return null;
+      const path=pts.map(([lng,lat])=>({lat,lng}));
+      return new google.maps.Polyline({map, path, strokeColor:color, strokeOpacity:0.95, strokeWeight:6});
+    }
+    function showRouteForFahrer(fid){
+      const tgt=getActiveTargetLatLng(); if(!lastPositions[fid]||!tgt) return alert('Bitte ein Ziel auswählen.');
+      if(!multiRoutes) clearRouteLines();
+      const origin=[ lastPositions[fid].lng, lastPositions[fid].lat ];
+      const dest=[ tgt.lng(), tgt.lat() ];
+      if(routeLines[fid]){ routeLines[fid].setMap(null); delete routeLines[fid]; }
+      drawRouteWithORS([origin,dest], fahrerColors[fid]).then(line=>{
+        if(line) routeLines[fid]=line;
+        if (!currentlyFitting) {
+          const b=new google.maps.LatLngBounds();
+          b.extend(new google.maps.LatLng(origin[1],origin[0])); b.extend(new google.maps.LatLng(dest[1],dest[0]));
+          currentlyFitting = true; map.fitBounds(b,{padding:60}); setTimeout(()=>{currentlyFitting=false;}, 400);
+        }
+      }).catch(console.error);
+    }
+    window.showRouteForFahrer=showRouteForFahrer;
+
+    /*** Kettenroute (ohne Optimierung) ***/
+    async function drawChain(){
+      if(chainLine){ chainLine.setMap(null); chainLine=null; }
+      if(targets.length<2 && !chainStartFid) return;
+
+      let coords = [];
+      if(chainStartFid && lastPositions[chainStartFid]){
+        coords.push([ lastPositions[chainStartFid].lng, lastPositions[chainStartFid].lat ]);
+      }
+      coords = coords.concat( targets.map(t=>[t.latlng.lng(), t.latlng.lat()]) );
+      if (returnDepot && depotLatLng) coords.push([depotLatLng.lng(), depotLatLng.lat()]);
+
+      try {
+        const geo=await orsDirectionsMulti(coords);
+        const arr=geo?.features?.[0]?.geometry?.coordinates||[]; if(!arr.length) return;
+        const path=arr.map(([lng,lat])=>({lat,lng}));
+        chainLine = new google.maps.Polyline({ map, path, strokeColor:'#0b8457', strokeOpacity:0.95, strokeWeight:6 });
+      } catch(e){ console.error(e); }
+    }
+
+    /*** Distanzen/Zeiten ***/
+    async function computeDistancesOnce(){
+      const distBox = document.getElementById('targets-distances');
+      const tgt = getActiveTargetLatLng();
+      if (!tgt) {
+        distBox.style.display = 'none';
+        distBox.innerHTML = '';
+        alert('Kein aktives Ziel ausgewählt.');
+        return;
+      }
+      const fahrerArr = Object.entries(lastPositions).filter(([fid]) => selectedFahrerSet.has(fid));
+      if (!fahrerArr.length) {
+        distBox.style.display = 'none';
+        distBox.innerHTML = '';
+        alert('Keine Fahrer ausgewählt oder online.');
+        return;
+      }
+      distBox.style.display = 'grid';
+      distBox.innerHTML = '<div class="row">Berechne Entfernungen …</div>';
+
+      try {
+        const origins = fahrerArr.map(([fid, pos]) => [pos.lng, pos.lat]);
+        const locs = origins.concat([[tgt.lng(), tgt.lat()]]);
+        const matrix = await orsMatrix(locs);
+
+        let html = '';
+        fahrerArr.forEach(([fid], i) => {
+          const d = matrix.distances?.[i]?.[origins.length] ?? null;
+          const t = matrix.durations?.[i]?.[origins.length] ?? null;
+          const dist = d != null ? (d/1000).toFixed(1) + ' km' : '–';
+          const dur  = t != null ? Math.round(t/60) + ' min' : '–';
+          html += `
+            <div class="row">
+              <span class="dot" style="background:${fahrerColors[fid]}"></span>
+              <span>Fahrer ${fid}: <b>${dist}</b> / <b>${dur}</b></span>
+              <span style="margin-left:auto;">
+                <a href="#" onclick="showRouteForFahrer('${fid}');return false;">Route</a>
+              </span>
+            </div>`;
+        });
+        distBox.innerHTML = html;
+      } catch (e) {
+        distBox.innerHTML = '<div class="row" style="color:#a22;">Fehler beim Laden (ORS)</div>';
+        console.error(e);
+      }
+    }
+
+    /*** Track Panel ***/
+    function setupTrackPanelDrag(){
+      const panel = document.getElementById('track-panel');
+      const head  = document.getElementById('track-head');
+      let isDown=false, sx=0, sy=0, ox=0, oy=0;
+
+      head.addEventListener('mousedown', (e)=>{ isDown=true; sx=e.clientX; sy=e.clientY;
+        const r = panel.getBoundingClientRect(); ox=r.left; oy=r.top; e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e)=>{ if(!isDown) return;
+        const nx = ox + (e.clientX - sx);
+        const ny = oy + (e.clientY - sy);
+        panel.style.left = nx+'px';
+        panel.style.top  = ny+'px';
+        panel.style.right = 'auto';
+      });
+      window.addEventListener('mouseup', ()=> isDown=false);
+
+      document.getElementById('track-close').onclick = clearTrack;
+
+      Array.from(document.querySelectorAll('.track-actions .toggle[data-hours]')).forEach(btn=>{
+        btn.onclick = ()=>{
+          Array.from(document.querySelectorAll('.track-actions .toggle[data-hours]')).forEach(b=>b.classList.remove('active'));
+          btn.classList.add('active');
+          if(currentTrackFid) loadAndDrawTrack(currentTrackFid);
+        };
+      });
+      document.getElementById('track-reload').onclick = ()=>{ if(currentTrackFid) loadAndDrawTrack(currentTrackFid); };
+    }
+
+    function openTrackPanel(fid){
+      showTrails = false;
+      document.getElementById('btn-trails').classList.remove('active');
+      renderDrivers(lastDataByFahrer);
+
+      currentTrackFid = fid;
+      document.getElementById('track-title').textContent = `🗺 Verlauf – Fahrer ${fid}`;
+      const p = document.getElementById('track-panel');
+      p.style.display = 'block';
+      p.style.right='16px'; p.style.top='90px'; p.style.left='auto';
+
+      if(trackPolyline){ trackPolyline.setMap(null); trackPolyline=null; }
+      trackTimeOverlays.forEach(ov=>ov.setMap(null)); trackTimeOverlays=[];
+      loadAndDrawTrack(fid);
+    }
+
+    function clearTrack(){
+      const panel = document.getElementById('track-panel');
+      document.getElementById('track-msg').textContent = '';
+      if(trackPolyline){ trackPolyline.setMap(null); trackPolyline=null; }
+      trackTimeOverlays.forEach(ov=> ov.setMap(null));
+      trackTimeOverlays = [];
+      panel.style.display='none';
+      currentTrackFid = null;
+    }
+
+    async function loadAndDrawTrack(fid){
+      const activeBtn = document.querySelector('.track-actions .toggle.active[data-hours]');
+      const hours = activeBtn ? parseInt(activeBtn.dataset.hours,10) : 24;
+      const now  = new Date();
+      const from = new Date(now.getTime() - hours*60*60*1000);
+
+      const msgEl = document.getElementById('track-msg');
+      const statsEl = document.getElementById('track-stats');
+      msgEl.textContent = 'Lade Verlauf…';
+
+      let rows = [];
+      try {
+        const all = await fetchGpsRange(from.toISOString(), now.toISOString());
+        rows = sortByTimestampAsc(all.filter(r => String(r.fahrer_id) === String(fid)));
+      } catch(e) {
+        console.warn('Track fetch threw:', e);
+      }
+
+      if (!rows.length && lastDataByFahrer[fid]?.length) {
+        rows = sortByTimestampAsc(
+          lastDataByFahrer[fid].filter(r => new Date(r.timestamp) >= from)
+        );
+      }
+
+      if(!rows.length){
+        msgEl.textContent = 'Kein Verlauf im Zeitraum.';
+        if(trackPolyline){trackPolyline.setMap(null); trackPolyline=null;}
+        trackTimeOverlays.forEach(ov=>ov.setMap(null)); trackTimeOverlays=[];
+        statsEl.style.display = 'none';
+        return;
+      }
+
+      // Versuche Map-Matching; Fallback Rohspur
+      let path, usedMatching = true;
+      try {
+        path = await orsMapMatchChunked(rows);
+      } catch(e){
+        console.warn('Map match fail → Rohspur', e);
+        usedMatching = false;
+        path = rows.map(p=>({lat:p.lat, lng:p.lng}));
+      }
+
+      if(trackPolyline){ trackPolyline.setMap(null); }
+      
+      // Track Polyline mit Hover-Funktionalität
+      trackPolyline = new google.maps.Polyline({ 
+        map, 
+        path, 
+        strokeColor: fahrerColors[fid] || '#666', // Fahrerfarbe verwenden
+        strokeOpacity:0.85, 
+        strokeWeight:4 
+      });
+      
+      // Hover-Event für Track Polyline
+      google.maps.event.addListener(trackPolyline, 'mouseover', function(event) {
+        // Finde nächsten GPS-Punkt
+        let nearestPoint = null;
+        let minDist = Infinity;
+        
+        rows.forEach(p => {
+          const dist = Math.sqrt(
+            Math.pow(p.lat - event.latLng.lat(), 2) + 
+            Math.pow(p.lng - event.latLng.lng(), 2)
+          );
+          if(dist < minDist){
+            minDist = dist;
+            nearestPoint = p;
+          }
+        });
+        
+        if(nearestPoint){
+          // Berechne Geschwindigkeit zu diesem Punkt
+          const idx = rows.indexOf(nearestPoint);
+          let speed = 0;
+          if(idx > 0){
+            speed = calculateSpeed(rows[idx-1], nearestPoint);
+          }
+          
+          const when = new Date(nearestPoint.timestamp);
+          const timeText = when.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+          
+          // Reverse Geocoding mit Cache
+          reverseLabel(nearestPoint.lat, nearestPoint.lng).then(addr => {
+            const speedText = speed > 0 ? `<br><b>Geschwindigkeit:</b> ${Math.round(speed)} km/h` : '';
+            const html = `
+              <div style="padding:8px;min-width:200px;">
+                <div style="color:${fahrerColors[fid] || '#666'};font-weight:bold;margin-bottom:5px;">Fahrer ${fid} - Verlauf</div>
+                <div><b>Zeit:</b> ${timeText}</div>
+                <div><b>Position:</b> ${addr}</div>
+                ${speedText}
+              </div>`;
+            markerInfo.setContent(html);
+            markerInfo.setPosition(event.latLng);
+            markerInfo.open(map);
+          });
+        }
+      });
+      
+      google.maps.event.addListener(trackPolyline, 'mouseout', function() {
+        markerInfo.close();
+      });
+
+      trackTimeOverlays.forEach(ov=> ov.setMap(null)); trackTimeOverlays=[];
+      addTimeLabels(rows);
+      
+      // Statistiken
+      let totalDistance = 0, maxSpeed = 0;
+      for(let i = 1; i < rows.length; i++){
+        const speed = calculateSpeed(rows[i-1], rows[i]);
+        if(speed > maxSpeed) maxSpeed = speed;
+        
+        // Distanz
+        const R = 6371;
+        const dLat = (rows[i].lat - rows[i-1].lat) * Math.PI / 180;
+        const dLon = (rows[i].lng - rows[i-1].lng) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(rows[i-1].lat * Math.PI / 180) * Math.cos(rows[i].lat * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        totalDistance += R * c;
+      }
+      
+      document.getElementById('track-distance').textContent = totalDistance.toFixed(2) + ' km';
+      document.getElementById('track-max-speed').textContent = Math.round(maxSpeed) + ' km/h';
+      document.getElementById('track-points').textContent = rows.length;
+      statsEl.style.display = 'block';
+
+      msgEl.textContent = `${rows.length} Punkte (${hours}h)` + (usedMatching ? '' : ' – (Rohspur)');
+    }
+
+    function addTimeLabels(rows){
+      const maxLabels = 12;
+      const step = Math.max(1, Math.floor(rows.length / (maxLabels-2)));
+      const idxs = [0];
+      for(let i=step; i<rows.length-1; i+=step) idxs.push(i);
+      idxs.push(rows.length-1);
+
+      idxs.forEach(i=>{
+        const p = rows[i];
+        const pos = new google.maps.LatLng(p.lat, p.lng);
+        const text = fmt.format(new Date(p.timestamp));
+        const label = new TimeLabelOverlay(pos, text, map);
+        trackTimeOverlays.push(label);
+      });
+    }
+
+    /*** Statistics Panel ***/
+    function setupStatsPanel(){
+      document.getElementById('close-stats').onclick = () => {
+        document.getElementById('stats-panel').style.display = 'none';
+      };
+      document.getElementById('close-speed').onclick = () => {
+        document.getElementById('speed-overlay').style.display = 'none';
+        showSpeeds = false;
+        document.getElementById('btn-speeds').classList.remove('active');
+      };
+    }
+
+    /*** Orders Modal (Marker setzen) ***/
+    function setupOrdersModal(){
+      document.getElementById('orders-close').onclick = closeOrdersModal;
+      document.getElementById('orders-reload').onclick = loadOrdersIntoModal;
+      document.getElementById('btn-orders').onclick = openOrdersModal;
+      document.getElementById('orders-search').oninput = filterOrdersTable;
+      document.getElementById('orders-date').onchange = filterOrdersTable;
+      const modal = document.getElementById('orders-modal');
+      modal.addEventListener('click',(e)=>{ if(e.target===modal) closeOrdersModal(); });
+    }
+    function openOrdersModal(){ const m=document.getElementById('orders-modal'); m.style.display='flex'; loadOrdersIntoModal(); }
+    function closeOrdersModal(){ const m=document.getElementById('orders-modal'); m.style.display='none'; }
+
+    async function loadOrdersIntoModal(){
+      const tbody=document.getElementById('orders-tbody'); tbody.innerHTML='<tr><td colspan="6">Lade…</td></tr>';
+      try{
+        const r=await fetch(`${apiBase}/api/alle-auftraege`); const rows=await r.json();
+        ordersCache = Array.isArray(rows)?rows:[];
+        filterOrdersTable();
+      }catch(e){ tbody.innerHTML='<tr><td colspan="6" style="color:#a22;">Fehler beim Laden.</td></tr>'; }
+    }
+    function filterOrdersTable(){
+      const q=(document.getElementById('orders-search').value||'').toLowerCase();
+      const d=(document.getElementById('orders-date').value||'');
+      const tbody=document.getElementById('orders-tbody');
+      const list=ordersCache.filter(o=>{
+        let ok=true;
+        if(q){ ok = JSON.stringify(o).toLowerCase().includes(q); }
+        if(ok && d){
+          const dateStr = (o.art==='Lieferung'?o.liefertermin:o.abholtermin)||'';
+          if(!dateStr?.startsWith?.(d)) ok=false;
+        }
+        return ok;
+      });
+      if(!list.length){ tbody.innerHTML='<tr><td colspan="6" style="color:#777;">Keine Aufträge gefunden.</td></tr>'; return; }
+      tbody.innerHTML = list.map(o=>{
+        const abs = `${o.absender_strasse||''}, ${o.absender_ort_land||''}`.trim();
+        const emp = `${o.empfaenger_strasse||''}, ${o.empfaenger_ort_land||''}`.trim();
+        const tAb = o.abholtermin ? new Date(o.abholtermin) : null;
+        const tLi = o.liefertermin ? new Date(o.liefertermin) : null;
+        return `<tr>
+          <td>#${o.id}</td>
+          <td>${o.art||'-'}<br><span style="color:#667;">${o.status||'offen'}</span></td>
+          <td>${o.absender_name||'-'}<br><span style="color:#667;">${abs}</span></td>
+          <td>${o.empfaenger_name||'-'}<br><span style="color:#667;">${emp}</span></td>
+          <td>${tAb? tAb.toLocaleDateString('de-DE')+' '+fmt.format(tAb):'-'}<br>${tLi? tLi.toLocaleDateString('de-DE')+' '+fmt.format(tLi):'-'}</td>
+          <td>
+            <button class="tool-btn" data-act="add-abs" data-id="${o.id}">→ Absender</button>
+            <button class="tool-btn" data-act="add-emp" data-id="${o.id}">→ Empfänger</button>
+          </td>
+        </tr>`;
+      }).join('');
+      Array.from(tbody.querySelectorAll('button[data-act]')).forEach(btn=>{
+        btn.onclick = async ()=>{
+          const id = +btn.getAttribute('data-id');
+          const act = btn.getAttribute('data-act');
+          const order = ordersCache.find(x=>x.id===id); if(!order) return;
+          const full = (act==='add-abs')
+            ? `${order.absender_strasse||''}, ${order.absender_ort_land||''}`
+            : `${order.empfaenger_strasse||''}, ${order.empfaenger_ort_land||''}`;
+          const geo = await orsGeocode(full);
+          if(!geo) return alert('Adresse nicht gefunden.');
+          const pos=new google.maps.LatLng(geo.lat, geo.lng);
+          addTarget(pos, geo.label, true);
+        };
+      });
+    }
+
+    // ========== STRECKENÜBERWACHUNG FUNKTIONEN ==========
+    
+    // ========== MANUELLE ROUTE FUNKTIONEN ==========
+    
+    function toggleManualRouteMode() {
+      manualRouteMode = !manualRouteMode;
+      
+      const btn = document.getElementById('btn-manual-route');
+      const hint = document.getElementById('manual-route-hint');
+      const clearBtn = document.getElementById('btn-clear-manual-route');
+      
+      if (manualRouteMode) {
+        btn.classList.add('active');
+        hint.style.display = 'inline';
+        clearBtn.style.display = 'inline-block';
+        
+        // Aktiviere Karten-Klick-Listener
+        mapClickListener = google.maps.event.addListener(map, 'click', function(event) {
+          addManualWaypoint(event.latLng);
+        });
+        
+        console.log('✏️ Manueller Route-Modus aktiviert - Klicke auf die Karte um Wegpunkte zu setzen');
+      } else {
+        btn.classList.remove('active');
+        hint.style.display = 'none';
+        
+        // Deaktiviere Karten-Klick-Listener
+        if (mapClickListener) {
+          google.maps.event.removeListener(mapClickListener);
+          mapClickListener = null;
+        }
+        
+        console.log('✏️ Manueller Route-Modus deaktiviert');
+      }
+    }
+    
+    function addManualWaypoint(latLng) {
+      const waypoint = {
+        lat: latLng.lat(),
+        lng: latLng.lng(),
+        index: manualWaypoints.length
+      };
+      
+      // Erstelle draggable Marker
+      const marker = new google.maps.Marker({
+        position: latLng,
+        map: map,
+        draggable: true,
+        label: {
+          text: String(manualWaypoints.length + 1),
+          color: 'white',
+          fontWeight: 'bold'
+        },
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 16,
+          fillColor: '#4285f4',
+          fillOpacity: 1,
+          strokeColor: 'white',
+          strokeWeight: 3
+        },
+        zIndex: 1000 + manualWaypoints.length
+      });
+      
+      // Drag Event - Route neu berechnen
+      marker.addListener('drag', function() {
+        const idx = manualWaypoints.indexOf(waypoint);
+        if (idx !== -1) {
+          manualWaypoints[idx].lat = marker.getPosition().lat();
+          manualWaypoints[idx].lng = marker.getPosition().lng();
+        }
+      });
+      
+      marker.addListener('dragend', function() {
+        const idx = manualWaypoints.indexOf(waypoint);
+        if (idx !== -1) {
+          manualWaypoints[idx].lat = marker.getPosition().lat();
+          manualWaypoints[idx].lng = marker.getPosition().lng();
+          updateManualRoute();
+        }
+      });
+      
+      // Rechtsklick zum Löschen
+      marker.addListener('rightclick', function() {
+        removeManualWaypoint(waypoint, marker);
+      });
+      
+      manualWaypoints.push(waypoint);
+      manualWaypointMarkers.push(marker);
+      
+      updateManualRoute();
+      
+      console.log(`📍 Wegpunkt ${manualWaypoints.length} hinzugefügt:`, waypoint);
+    }
+    
+    function removeManualWaypoint(waypoint, marker) {
+      const idx = manualWaypoints.indexOf(waypoint);
+      if (idx !== -1) {
+        manualWaypoints.splice(idx, 1);
+        manualWaypointMarkers.splice(idx, 1);
+        marker.setMap(null);
+        
+        // Update Labels
+        manualWaypointMarkers.forEach((m, i) => {
+          m.setLabel({
+            text: String(i + 1),
+            color: 'white',
+            fontWeight: 'bold'
+          });
+        });
+        
+        updateManualRoute();
+        console.log('🗑️ Wegpunkt entfernt');
+      }
+    }
+    
+    async function updateManualRoute() {
+      // Entferne alte Route
+      if (manualRoutePolyline) {
+        manualRoutePolyline.setMap(null);
+        manualRoutePolyline = null;
+      }
+      
+      if (manualWaypoints.length < 2) {
+        return; // Brauchen mindestens 2 Punkte für Route
+      }
+      
+      // Berechne Route über alle Wegpunkte
+      const coords = manualWaypoints.map(wp => [wp.lng, wp.lat]);
+      
+      try {
+        const geo = await orsDirectionsMulti(coords);
+        const pts = geo?.features?.[0]?.geometry?.coordinates || [];
+        
+        if (pts.length) {
+          const path = pts.map(([lng, lat]) => ({ lat, lng }));
+          
+          manualRoutePolyline = new google.maps.Polyline({
+            map: map,
+            path: path,
+            strokeColor: '#4285f4',
+            strokeOpacity: 0.8,
+            strokeWeight: 5,
+            zIndex: 100
+          });
+          
+          console.log('🗺️ Route aktualisiert mit', manualWaypoints.length, 'Wegpunkten');
+        }
+      } catch (e) {
+        console.error('Fehler beim Berechnen der Route:', e);
+      }
+    }
+    
+    function clearManualRoute() {
+      // Entferne alle Marker
+      manualWaypointMarkers.forEach(marker => marker.setMap(null));
+      manualWaypointMarkers = [];
+      
+      // Entferne Route
+      if (manualRoutePolyline) {
+        manualRoutePolyline.setMap(null);
+        manualRoutePolyline = null;
+      }
+      
+      manualWaypoints = [];
+      
+      // Deaktiviere Modus
+      if (manualRouteMode) {
+        toggleManualRouteMode();
+      }
+      
+      document.getElementById('btn-clear-manual-route').style.display = 'none';
+      
+      console.log('🗑️ Manuelle Route gelöscht');
+    }
+    
+    function setManualRouteAsMonitored() {
+      if (manualWaypoints.length < 2) {
+        alert('Bitte mindestens 2 Wegpunkte setzen!');
+        return;
+      }
+      
+      if (!manualRoutePolyline) {
+        alert('Bitte warten bis die Route berechnet wurde!');
+        return;
+      }
+      
+      // Verwende die berechnete Route
+      const path = manualRoutePolyline.getPath();
+      monitoredRoute = [];
+      path.forEach((latLng) => {
+        monitoredRoute.push({
+          lat: latLng.lat(),
+          lng: latLng.lng()
+        });
+      });
+      
+      // Finde einen Fahrer für die Überwachung
+      const fahrerList = Array.from(selectedFahrerSet);
+      if (fahrerList.length === 0) {
+        alert('Bitte mindestens einen Fahrer auswählen!');
+        return;
+      }
+      
+      monitoredFahrer = fahrerList[0]; // Nimm den ersten ausgewählten Fahrer
+      
+      // Visualisiere Toleranzkorridor
+      if (routeCorridorPolyline) {
+        routeCorridorPolyline.setMap(null);
+      }
+      
+      toleranceMeters = parseInt(document.getElementById('tolerance-input').value) || 100;
+      
+      routeCorridorPolyline = new google.maps.Polyline({
+        path: monitoredRoute.map(p => new google.maps.LatLng(p.lat, p.lng)),
+        strokeColor: '#ffeb3b',
+        strokeOpacity: 0.4,
+        strokeWeight: Math.max(4, toleranceMeters / 15),
+        map: map
+      });
+      
+      alert(`Manuelle Route als Sollstrecke für Fahrer ${monitoredFahrer} festgelegt!\n\nRoute hat ${monitoredRoute.length} Wegpunkte.\nToleranz: ${toleranceMeters}m`);
+    }
+    
+    // ========== STRECKENÜBERWACHUNG FUNKTIONEN ==========
+    
+    function setMonitoredRoute() {
+      // Prüfe zuerst ob eine manuelle Route existiert
+      if (manualWaypoints.length >= 2 && manualRoutePolyline) {
+        setManualRouteAsMonitored();
+        return;
+      }
+      
+      if (!activeTargetId || !targets.length) {
+        alert('Bitte zuerst ein Ziel setzen oder eine manuelle Route zeichnen!');
+        return;
+      }
+      
+      const activeTarget = targets.find(t => t.id === activeTargetId);
+      if (!activeTarget) {
+        alert('Kein aktives Ziel gefunden!');
+        return;
+      }
+      
+      // Finde ausgewählten Fahrer mit Route
+      let selectedFahrer = null;
+      let selectedRoute = null;
+      
+      for (const [fid, polyline] of Object.entries(routeLines)) {
+        if (polyline) {
+          selectedFahrer = fid;
+          selectedRoute = polyline;
+          break;
+        }
+      }
+      
+      if (!selectedFahrer || !selectedRoute) {
+        alert('Bitte zuerst eine Route zu einem Fahrer anzeigen lassen!');
+        return;
+      }
+      
+      // Route als Sollstrecke speichern
+      const path = selectedRoute.getPath();
+      monitoredRoute = [];
+      path.forEach((latLng, i) => {
+        monitoredRoute.push({
+          lat: latLng.lat(),
+          lng: latLng.lng()
+        });
+      });
+      
+      monitoredFahrer = selectedFahrer;
+      
+      // Visualisiere Toleranzkorridor
+      if (routeCorridorPolyline) {
+        routeCorridorPolyline.setMap(null);
+      }
+      
+      toleranceMeters = parseInt(document.getElementById('tolerance-input').value) || 100;
+      
+      routeCorridorPolyline = new google.maps.Polyline({
+        path: monitoredRoute.map(p => new google.maps.LatLng(p.lat, p.lng)),
+        strokeColor: '#ffeb3b',
+        strokeOpacity: 0.4,
+        strokeWeight: Math.max(4, toleranceMeters / 15),
+        map: map
+      });
+      
+      alert(`Sollstrecke für Fahrer ${monitoredFahrer} festgelegt!\n\nRoute hat ${monitoredRoute.length} Wegpunkte.\nToleranz: ${toleranceMeters}m`);
+    }
+    
+    function startMonitoring() {
+      if (!monitoredRoute || !monitoredFahrer) {
+        alert('Bitte zuerst eine Sollstrecke festlegen!');
+        return;
+      }
+      
+      toleranceMeters = parseInt(document.getElementById('tolerance-input').value) || 100;
+      isMonitoring = true;
+      alarmActive = false;
+      
+      // UI Update
+      document.getElementById('btn-start-monitoring').style.display = 'none';
+      document.getElementById('btn-stop-monitoring').style.display = 'inline-block';
+      document.getElementById('btn-stop-monitoring').classList.add('monitoring');
+      document.getElementById('route-monitoring-status').classList.add('active');
+      
+      updateMonitoringInfo();
+      
+      // Starte Überprüfung
+      monitoringInterval = setInterval(checkRouteDeviation, 5000);
+      checkRouteDeviation();
+      
+      console.log('✅ Streckenüberwachung gestartet für Fahrer', monitoredFahrer);
+    }
+    
+    function stopMonitoring() {
+      isMonitoring = false;
+      
+      if (monitoringInterval) {
+        clearInterval(monitoringInterval);
+        monitoringInterval = null;
+      }
+      
+      // UI Update
+      document.getElementById('btn-start-monitoring').style.display = 'inline-block';
+      document.getElementById('btn-stop-monitoring').style.display = 'none';
+      document.getElementById('btn-stop-monitoring').classList.remove('monitoring');
+      document.getElementById('route-monitoring-status').classList.remove('active');
+      
+      document.body.classList.remove('screen-flash');
+      
+      console.log('⏹ Streckenüberwachung gestoppt');
+    }
+    
+    function updateMonitoringInfo() {
+      let info = `<strong>Überwachter Fahrer:</strong> ${monitoredFahrer}<br>`;
+      info += `<strong>Toleranz:</strong> ${toleranceMeters}m<br>`;
+      info += `<strong>Routenpunkte:</strong> ${monitoredRoute.length}`;
+      document.getElementById('monitoring-info').innerHTML = info;
+    }
+    
+    function checkRouteDeviation() {
+      if (!isMonitoring || !monitoredRoute || !monitoredFahrer) return;
+      
+      const currentPos = lastPositions[monitoredFahrer];
+      if (!currentPos) return;
+      
+      // Berechne minimalen Abstand zur Route
+      let minDistance = Infinity;
+      
+      for (let i = 0; i < monitoredRoute.length; i++) {
+        const routePoint = monitoredRoute[i];
+        const distance = calculateDistance(
+          currentPos.lat, currentPos.lng,
+          routePoint.lat, routePoint.lng
+        );
+        
+        if (distance < minDistance) {
+          minDistance = distance;
+        }
+      }
+      
+      // Alarm auslösen wenn außerhalb Toleranz
+      if (minDistance > toleranceMeters && !alarmActive) {
+        triggerAlarm(monitoredFahrer, minDistance);
+      } else if (minDistance <= toleranceMeters && alarmActive) {
+        // Fahrer ist zurück auf Route
+        dismissAlarm();
+      }
+    }
+    
+    function triggerAlarm(fahrer, distance) {
+      if (alarmActive) return;
+      
+      alarmActive = true;
+      
+      const popup = document.getElementById('alarm-popup');
+      let message = `Fahrer ${fahrer} hat die vorgegebene Strecke verlassen!<br><br>`;
+      message += `<strong>Abstand zur Route: ${Math.round(distance)}m</strong><br>`;
+      message += `(Toleranz: ${toleranceMeters}m)`;
+      
+      document.getElementById('alarm-message').innerHTML = message;
+      popup.style.display = 'block';
+      
+      // Bildschirm blinken
+      document.body.classList.add('screen-flash');
+      
+      // Optional: Audio-Alarm
+      try {
+        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjGG0fPTgjMGHm7A7+OZSR8LT6Pm77BfGgo+muL1wmklBi1+zPLZizsNHGS56+OcTAoOWrHs66pWFwpKouD1wGseByV8y/PajDwNH2i/7+OZSR0LT6Pm77FfGgo+muD1wGsbByV8y/PajDsNH2i97+GZSR0KTqTn8LFgGgo/m+L1wWsdByZ9zfPajz0OIWq98OCYSBwKTKLm77FfGgoAmuL1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0KTaTn8LFgGgo/m+L1wWsbByV8y/PajDsNH2i97+GZSR0K');
+        audio.play().catch(e => console.log('Audio nicht verfügbar:', e));
+      } catch (e) {
+        console.log('Audio-Alarm nicht unterstützt');
+      }
+      
+      console.log(`🚨 ALARM: Fahrer ${fahrer} außerhalb der Route! Abstand: ${Math.round(distance)}m`);
+    }
+    
+    window.dismissAlarm = function() {
+      alarmActive = false;
+      document.getElementById('alarm-popup').style.display = 'none';
+      document.body.classList.remove('screen-flash');
+      console.log('✅ Alarm bestätigt');
+    };
+    
+    // Hilfsfunktion: Entfernung zwischen zwei GPS-Koordinaten (in Metern)
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371e3; // Erdradius in Metern
+      const φ1 = lat1 * Math.PI / 180;
+      const φ2 = lat2 * Math.PI / 180;
+      const Δφ = (lat2 - lat1) * Math.PI / 180;
+      const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+      const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                Math.cos(φ1) * Math.cos(φ2) *
+                Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+      return R * c;
+    }
+
+    // Map init
+    window.initMap = initMap;
+    window.openTrackPanel = openTrackPanel;
+  </script>
+
+  <!-- ========== ALARM POPUP ========== -->
+  <div id="alarm-popup" class="alarm-popup">
+    <div style="font-size:2.2em; margin-bottom:15px;">⚠️ ALARM ⚠️</div>
+    <div id="alarm-message"></div>
+    <button onclick="dismissAlarm()">Alarm bestätigen</button>
+  </div>
+
+  <!-- Google Maps JS (ohne Advanced Marker-Library) -->
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB7maYi9fdYFPTD0AZTNr3AbFmmtgIa5V4&v=weekly&libraries=places&callback=initMap"></script>
+</body>
+</html>

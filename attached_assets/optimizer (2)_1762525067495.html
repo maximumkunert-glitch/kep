@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>🧭 Routen-Optimierer (Pro)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; background:#f6f8fb; margin:0; padding:0; }
+    .container { max-width:1840px; width:min(98vw,1840px); margin:22px auto; background:#fff; border-radius:16px; box-shadow:0 2px 16px #dee4f0; padding:22px 16px; }
+    h1 { font-size:1.4em; color:#1e467b; margin:0 0 12px 0; }
+    h2 { font-size:1.12em; color:#1e467b; margin:14px 0 8px; }
+    .note { color:#567; font-size:0.95em; margin-bottom:8px; }
+    .bar { position:relative; display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0 12px 0; }
+    .bar input[type="text"], .bar input[type="date"], .bar input[type="time"], .bar input[type="number"], .bar select { padding:6px 8px; border:1px solid #ccd7e6; border-radius:6px; background:#fafcff; font-size:0.97em; height:32px; }
+    .btn { padding:7px 12px; border:none; border-radius:8px; background:#e7edf6; color:#184573; font-weight:700; cursor:pointer; }
+    .btn.primary { background:#1e467b; color:#fff; } .btn.red { background:#ffe0e6; color:#ab0d30; } .btn.green { background:#eafcec; color:#148233; }
+    .btn:hover { filter:brightness(0.96); } .right { margin-left:auto; }
+    .hint { color:#8698b1; font-size:0.9em; } .muted { color:#6b7f99; } .totals { margin-top:12px; font-weight:700; color:#1e467b; }
+    .result { margin-top:14px; padding:10px 12px; background:#f5faff; border:1px solid #e2ecfb; border-radius:10px; }
+
+    .table-wrap { position:relative; border-radius:12px; box-shadow:0 2px 12px 0 #d6e5fa2e; border:1px solid #e6eefc; overflow:auto; background:#fff; }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    thead th { position:sticky; top:0; z-index:2; background:#f5faff; color:#1b3d60; font-weight:700; border-bottom:1px solid #e6eefc; white-space:nowrap; }
+    th, td { padding:10px 8px; border-bottom:1px solid #ecf1f9; text-align:left; font-size:0.93em; vertical-align:middle; }
+    tbody tr:nth-child(odd) td { background:#fbfdff; }
+    td.center, th.center { text-align:center; } td.right, th.right { text-align:right; }
+    td input[type="text"], td input[type="number"], td input[type="time"], td select { width:100%; box-sizing:border-box; }
+    .num { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    td.drag { width:34px; text-align:center; cursor:grab; user-select:none; } td.drag:active { cursor:grabbing; }
+
+    .suggestions { position:absolute; z-index:3000; min-width:280px; max-width:520px; display:none; background:#fff; border:1px solid #cfd9ea; border-radius:8px; box-shadow:0 8px 20px #002a651a; }
+    .suggestions ul { list-style:none; margin:0; padding:6px; max-height:260px; overflow:auto; }
+    .suggestions li { padding:8px 10px; border-radius:6px; cursor:pointer; font-size:0.96em; color:#1a3354; }
+    .suggestions li:hover, .suggestions li.active { background:#eef4ff; }
+
+    .chips { display:flex; flex-wrap:wrap; gap:8px; }
+    .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background:#f0f6ff; border:1px solid #dbe7ff; }
+    .chip button { border:none; background:#ffe0e6; color:#a22; border-radius:8px; padding:2px 6px; cursor:pointer; font-weight:700; }
+    .chip button:hover { filter:brightness(0.95); }
+
+    .drv-card { margin-top:12px; background:#fff; border:1px solid #e3edff; border-radius:12px; padding:10px; }
+    .drv-title { font-weight:800; color:#1e467b; margin-bottom:6px; }
+    .badge { display:inline-block; padding:2px 6px; border-radius:6px; font-size:0.86em; }
+    .badge.red { background:#ffe7e7; color:#a22; } .badge.blue { background:#e7f0ff; color:#1e467b; }
+
+    .info { position: relative; display:inline-flex; align-items:center; margin-left:6px; }
+    .info .ico { width:18px; height:18px; border-radius:50%; background:#eaf1ff; color:#1e467b; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:12px; border:1px solid #cfe0ff; cursor:default; }
+    .info .tip { display:none; position:absolute; top:130%; right:0; min-width:240px; max-width:320px; background:#fff; border:1px solid #cfd9ea; border-radius:8px; padding:8px 10px; box-shadow:0 8px 20px #002a651a; z-index:4000; color:#1a3354; font-size:0.92em; line-height:1.35; }
+    .info:hover .tip, .info:focus-within .tip { display:block; }
+
+    .modal-backdrop { position:fixed; inset:0; background:#0b1e3a80; backdrop-filter:saturate(120%) blur(2px); display:none; align-items:center; justify-content:center; z-index:5000; }
+    .modal { width:min(1200px, 96vw); max-height:88vh; overflow:auto; background:#fff; border-radius:14px; border:1px solid #e2ecfb; box-shadow:0 8px 28px #002a651f; padding:14px 14px 16px; }
+    .modal h3 { margin:2px 0 10px; color:#1e467b; }
+    .modal .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+    .modal .toolbar .grow { flex:1; }
+    .modal .toolbar input[type="text"] { width:100%; height:34px; }
+    .tag { display:inline-block; padding:2px 6px; border-radius:6px; background:#f0f6ff; border:1px solid #dbe7ff; font-size:0.85em; color:#1a3354; }
+    .dim { opacity:0.55; }
+
+    @media (max-width:980px){ .container{padding:16px 10px;} th,td{font-size:0.9em;padding:8px 6px;} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧭 Routen-Optimierer (Pro)</h1>
+    <div class="note">
+      Ziel je Auftrag: <b>Lieferung → Empfänger</b>, <b>Abholung → Absender</b> (bei „Automatisch“).
+      Export/Import als JSON. Änderungen werden lokal gespeichert.
+    </div>
+
+    <div class="bar">
+      <label>Datum: <input type="date" id="f-date"></label>
+      <label>Status:
+        <select id="f-status">
+          <option value="laufend">Nicht zugestellt</option>
+          <option value="alle">Alle</option>
+        </select>
+      </label>
+      <label>Suche: <input type="text" id="f-search" placeholder="Textsuche…"></label>
+      <button class="btn" id="btn-reload" type="button">Neu laden</button>
+      <button class="btn" id="btn-import-dashboard" type="button" title="Gefilterte Aufträge übernehmen">Import (Dashboard)</button>
+      <div class="right">
+        <button class="btn" id="btn-all" type="button">Alle auswählen</button>
+        <button class="btn red" id="btn-none" type="button">Keine</button>
+        <label style="margin-left:10px;">Traffic-Faktor:
+          <input type="number" step="0.05" min="0.5" value="1.00" id="traffic-factor" style="width:90px">
+        </label>
+        <span class="info" aria-label="Traffic-Hilfe">
+          <span class="ico">i</span>
+          <div class="tip">
+            <b>Traffic-Legende</b><br>
+            frei ≈ <span class="num">0.90–1.00</span><br>
+            zäh fließend ≈ <span class="num">1.10–1.30</span><br>
+            Stau ≈ <span class="num">1.40–2.00</span><br>
+            <span class="muted">Hinweis: Wir skalieren die ORS-Fahrtdauer global mit diesem Faktor.</span>
+          </div>
+        </span>
+        <button class="btn" id="btn-export-json" type="button" title="Konfiguration exportieren">💾 Export</button>
+        <button class="btn" id="btn-import-json" type="button" title="Konfiguration importieren">📂 Import</button>
+      </div>
+    </div>
+
+    <h2>Fahrer & Fahrzeuge</h2>
+    <div class="bar" style="gap:10px; margin:0 0 8px 0;">
+      <button class="btn" id="btn-add-driver" type="button">+ Fahrer hinzufügen</button>
+      <button class="btn red" id="btn-clear-drivers" type="button">Alle Fahrer löschen</button>
+      <span class="hint">Geschwindigkeiten: PKW 120 · Transporter 100 · Planensprinter 80 (über „Tempo %“ anpassbar)</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <colgroup>
+          <col style="width:160px"><col style="width:340px"><col style="width:150px"><col style="width:90px">
+          <col style="width:110px"><col style="width:110px"><col style="width:120px"><col style="width:100px">
+          <col style="width:120px"><col style="width:120px"><col style="width:120px"><col style="width:110px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Name</th><th>Startadresse</th><th>Fahrzeug</th><th class="center">Tempo %</th>
+            <th>Startzeit</th><th>Arbeitsende</th><th class="right">Max-Dauer (min)</th><th class="right">Max Stops</th>
+            <th class="center">Rückkehr Depot</th><th class="right">Kapazität kg</th><th class="right">Startladung kg</th><th>Aktion</th>
+          </tr>
+        </thead>
+        <tbody id="drivers-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="bar" id="start-bar">
+      <label>Ziel je Auftrag:
+        <select id="target-mode">
+          <option value="auto">Automatisch</option>
+          <option value="absender">Immer Absender</option>
+          <option value="empfaenger">Immer Empfänger</option>
+        </select>
+      </label>
+      <label class="hint">Default-Service (min):
+        <input type="number" id="default-service" min="0" step="1" value="0" style="width:90px">
+      </label>
+      <label class="hint"><input type="checkbox" id="keep-order"> Manuelle Reihenfolge beibehalten (nur 1 Fahrer)</label>
+      <button class="btn primary" id="btn-opt" type="button">Optimieren</button>
+    </div>
+
+    <!-- Manuelles Ziel + Autocomplete -->
+    <div class="bar" id="manual-bar">
+      <label>Manuelles Ziel:</label>
+      <div style="position:relative; flex:1; max-width:640px;">
+        <input type="text" id="custom-input" placeholder="Straße Hausnr, Ort" style="width:100%">
+        <div id="custom-suggestions" class="suggestions"><ul></ul></div>
+      </div>
+      <button class="btn" id="btn-add-custom" type="button">Hinzufügen</button>
+      <div class="right hint">Aufträge + manuelle Ziele sind kombinierbar. Autocomplete aktiv.</div>
+    </div>
+    <div class="chips" id="custom-list" style="display:none;"></div>
+
+    <div class="table-wrap" style="margin-top:10px;">
+      <table>
+        <colgroup>
+          <col style="width:48px"><col style="width:90px"><col style="width:140px"><col><col><col style="width:210px">
+        </colgroup>
+        <thead>
+          <tr><th class="center">✓</th><th>ID</th><th>Art</th><th>Absender</th><th>Empfänger</th><th>Termine</th></tr>
+        </thead>
+        <tbody id="orders-tbody"><tr><td colspan="6" class="muted">Lade…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:12px;">
+      <div class="bar" style="gap:12px; margin:0 0 10px 0;">
+        <button class="btn" id="btn-build-stops" type="button">Ziele übernehmen</button>
+        <button class="btn red" id="btn-clear-stops" type="button">Stoppliste leeren</button>
+        <span class="hint">Zeitfenster (Von/Bis), <b>hart</b>, <b>Service</b>, <b>Gewicht (kg)</b>, <b>Tags</b>, <b>Fixierter Fahrer</b>, <b>Vorgänger-SID</b>. Drag & Drop.</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <colgroup>
+            <col style="width:34px"><col style="width:110px"><col style="width:150px"><col>
+            <col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:70px">
+            <col style="width:140px"><col style="width:180px"><col style="width:150px"><col style="width:110px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="center">⇅</th><th>Typ</th><th>SID / Kennung</th><th>Adresse</th><th class="right">Service</th>
+              <th>Von</th><th>Bis</th><th class="center">Hart</th><th class="right">Gewicht (kg)</th>
+              <th>Tags</th><th>Fix Fahrer</th><th>Vorgänger-SID</th><th>Aktion</th>
+            </tr>
+          </thead>
+          <tbody id="stops-tbody"><tr><td colspan="13" class="muted">Noch keine Stopps übernommen.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="out" class="result" style="display:none;">
+      <div id="global-summary" class="totals"></div>
+      <div id="routes-container"></div>
+    </div>
+  </div>
+
+  <!-- Import-Modal -->
+  <div class="modal-backdrop" id="import-backdrop" role="dialog" aria-modal="true" aria-labelledby="import-title" style="display:none;">
+    <div class="modal">
+      <h3 id="import-title">Aufträge importieren (Dashboard)</h3>
+      <div class="toolbar">
+        <div class="grow"><input type="text" id="imp-search" placeholder="In Liste filtern (Name, Adresse, ID)…"></div>
+        <button class="btn" id="imp-all-p" type="button">Alle P</button>
+        <button class="btn" id="imp-all-d" type="button">Alle D</button>
+        <button class="btn" id="imp-all-both" type="button">Beide</button>
+        <button class="btn red" id="imp-none" type="button">Keine</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <colgroup><col style="width:90px"><col><col><col style="width:160px"></colgroup>
+          <thead><tr><th>ID</th><th>Absender</th><th>Empfänger</th><th>Auswahl</th></tr></thead>
+          <tbody id="imp-tbody"><tr><td colspan="4" class="muted">Lade…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="bar" style="margin-top:10px;">
+        <div class="hint" id="imp-count">0 Ziele ausgewählt.</div>
+        <div class="right">
+          <button class="btn" id="imp-cancel" type="button">Abbrechen</button>
+          <button class="btn primary" id="imp-apply" type="button" disabled>Übernehmen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ===== Konfig ===== */
+    const apiBase = window.location.origin;
+    const ORS_BASE = 'https://api.openrouteservice.org';
+    const ORS_KEY  = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImZmOWJkMjY4YzRjOTQ1NzQ5MjFiMDE3MWI2MjdiOTZmIiwiaCI6Im11cm11cjY0In0=';
+
+    const LS_KEY = 'optimizer_pro_state_v2kg_wide';
+    const LL_FLAG_KEY = 'panda_ladenliefern_flags_v1';
+
+    /* ===== State ===== */
+    let ordersCache = [];
+    let customStops = []; let customSeq = 1;
+    let driversModel = []; let stopsModel = [];
+
+    /* ===== Helpers ===== */
+    const qs = s => document.querySelector(s);
+    const qsa = s => Array.from(document.querySelectorAll(s));
+    const dateStarts = (s,d)=> (s||'').startsWith(d);
+    const parseTags = s => (s||'').split(',').map(x=>x.trim()).filter(Boolean);
+    const minutesToSec = m => m!=null ? m*60 : null;
+    const timeToMinutes = t => { if(!t) return null; const a=t.split(':').map(Number); return a[0]*60+(a[1]||0); };
+
+    function isLL(id){ try{ const m=JSON.parse(localStorage.getItem(LL_FLAG_KEY)||'{}'); return !!m[id]; }catch{ return false; } }
+    function saveLS(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({driversModel, stopsModel, customStops})); }catch{} }
+    function loadLS(){ try{ const j=JSON.parse(localStorage.getItem(LS_KEY)||'{}'); driversModel=j.driversModel||[]; stopsModel=j.stopsModel||[]; customStops=j.customStops||[]; }catch{} }
+
+    function showToast(msg){ alert(msg); } // simpel & robust
+
+    // Netzwerk-Wrapper mit Timeout & schöneren Fehlern
+    async function fetchJSON(url, options={}, timeoutMs=15000){
+      const ctrl = new AbortController();
+      const t = setTimeout(()=>ctrl.abort(), timeoutMs);
+      const opt = Object.assign({ signal: ctrl.signal }, options);
+      try{
+        const r = await fetch(url, opt);
+        clearTimeout(t);
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return await r.json();
+      }catch(err){
+        clearTimeout(t);
+        throw new Error((err && err.name==='AbortError') ? 'Zeitüberschreitung beim Laden.' : ('Netzwerkfehler: '+(err.message||err)));
+      }
+    }
+
+    /* ===== ORS ===== */
+    function orsHeadersJSON(){ return { 'Authorization': ORS_KEY, 'Content-Type':'application/json' }; }
+    function orsHeaders(){ return { 'Authorization': ORS_KEY }; }
+
+    async function orsGeocode(text){
+      const q = new URLSearchParams({ text, size:'1', lang:'de', 'boundary.country':'DEU' }).toString();
+      try{
+        const j = await fetchJSON(`${ORS_BASE}/geocode/search?${q}`, { headers: orsHeaders() }, 12000);
+        const f=j && j.features && j.features[0];
+        if(!f) return null;
+        const c=f.geometry && f.geometry.coordinates || [0,0];
+        return { lat:c[1], lng:c[0], label:(f.properties && (f.properties.label||f.properties.name)) || text };
+      }catch(e){ return null; }
+    }
+    async function orsAutocomplete(text){
+      const q = new URLSearchParams({ text, size:'6', lang:'de', 'boundary.country':'DEU' }).toString();
+      try{
+        const j = await fetchJSON(`${ORS_BASE}/geocode/autocomplete?${q}`, { headers: orsHeaders() }, 12000);
+        const feats=(j && j.features) || [];
+        return feats.map(f=>{ const c=f.geometry && f.geometry.coordinates || [0,0]; const props=f.properties||{}; return {label: props.label||props.name, lat:c[1], lng:c[0]}; });
+      }catch(e){ return []; }
+    }
+    async function orsMatrix(locations){
+      return await fetchJSON(`${ORS_BASE}/v2/matrix/driving-car`, { method:'POST', headers:orsHeadersJSON(), body:JSON.stringify({locations, metrics:['distance','duration']}) }, 30000);
+    }
+    async function orsDirectionsWayMix(coordsLonLat){
+      const body = { coordinates: coordsLonLat, extra_info: ['waytypes','waycategory'], geometry: false, instructions: false };
+      return await fetchJSON(`${ORS_BASE}/v2/directions/driving-car/json`, { method:'POST', headers: orsHeadersJSON(), body: JSON.stringify(body) }, 30000)
+        .then(j=>{
+          const ex = j && j.routes && j.routes[0] && j.routes[0].extras || {};
+          const waytypes = (ex.waytypes || ex.waytype || {}).summary || [];
+          const waycats  = (ex.waycategory || {}).summary || [];
+          const sumDist  = waytypes.reduce((a,s)=>a+(s.distance||0),0) || (j.routes[0].summary && j.routes[0].summary.distance) || 0;
+          const distOf = v => waytypes.filter(s=>s.value===v).reduce((a,s)=>a+(s.distance||0),0);
+          const inner   = distOf(3);
+          const extra   = distOf(1) + distOf(2);
+          let motorway  = 0; for(const s of waycats){ if((s.value & 1)===1) motorway += (s.distance||0); }
+          const pct = d => sumDist ? (d/sumDist*100) : 0;
+          return { total: sumDist, inner, extra, motorway, pct: { inner: pct(inner), extra: pct(extra), motorway: pct(motorway) } };
+        });
+    }
+
+    /* ===== Autocomplete ===== */
+    function setupAutocomplete(inputEl, suggBoxEl, onPick){
+      const listEl = suggBoxEl.querySelector('ul'); let items=[], active=-1, timer=null;
+      function position(){ const r=inputEl.getBoundingClientRect(); suggBoxEl.style.left=(r.left+window.scrollX)+'px'; suggBoxEl.style.top=(r.bottom+window.scrollY+6)+'px'; suggBoxEl.style.minWidth=r.width+'px'; }
+      function open(list){
+        items=list||[];
+        listEl.innerHTML = items.map(function(it,i){ return '<li data-i="'+i+'">'+it.label+'</li>'; }).join('') || '<li style="color:#789;">Keine Treffer</li>';
+        suggBoxEl.style.display = items.length?'block':'none';
+        position(); active=-1;
+        Array.from(listEl.querySelectorAll('li[data-i]')).forEach(function(li){
+          li.addEventListener('mousedown',function(e){ e.preventDefault(); pick(+li.getAttribute('data-i')); });
+        });
+      }
+      function close(){ suggBoxEl.style.display='none'; items=[]; active=-1; }
+      function highlight(){ Array.from(listEl.children).forEach(function(el){ el.classList.remove('active'); }); if(active>=0&&listEl.children[active]) listEl.children[active].classList.add('active'); }
+      async function query(){ const q=(inputEl.value||'').trim(); if(q.length<2){ close(); return; } const res=await orsAutocomplete(q).catch(function(){return[];}); open(res); }
+      function pick(i){ const it=items[i]; if(!it) return; inputEl.value=it.label; close(); if(typeof onPick==='function') onPick(it); }
+      inputEl.addEventListener('input',function(){ clearTimeout(timer); timer=setTimeout(query,220); });
+      inputEl.addEventListener('focus',function(){ if((inputEl.value||'').trim().length>=2){ clearTimeout(timer); timer=setTimeout(query,0);} });
+      inputEl.addEventListener('keydown',function(e){ if(suggBoxEl.style.display==='block'&&items.length){
+        if(e.key==='ArrowDown'){ e.preventDefault(); active=(active+1)%items.length; highlight(); }
+        else if(e.key==='ArrowUp'){ e.preventDefault(); active=(active-1+items.length)%items.length; highlight(); }
+        else if(e.key==='Enter' || e.key==='Tab'){ e.preventDefault(); pick(active>=0?active:0); }
+        else if(e.key==='Escape'){ close(); }
+      }});
+      window.addEventListener('resize',position); window.addEventListener('scroll',position,true);
+      document.addEventListener('click',function(e){ if(!suggBoxEl.contains(e.target)&&e.target!==inputEl) close(); });
+    }
+
+    /* ===== Fahrer UI ===== */
+    function addDriver(defaults){
+      const did='D'+(Math.random().toString(36).slice(2,7));
+      const drv=Object.assign({ did, name:'Fahrer '+(driversModel.length+1), startAddr:'Geraer Straße 13, 06712 Zeitz', vehKey:'transporter', speedPct:100, startTime:'', endTime:'', maxDurMin:'', maxStops:'', returnDepot:false, capKg:'', loadKg:'' }, defaults||{});
+      driversModel.push(drv); renderDriversTable(); saveLS();
+    }
+    function removeDriver(did){ driversModel=driversModel.filter(function(d){ return d.did!==did; }); renderDriversTable(); saveLS(); }
+    function clearDrivers(){ driversModel=[]; renderDriversTable(); saveLS(); }
+
+    function markSelectedOption(optionsHtml, val){
+      var v = String(val||'');
+      if(!v) return optionsHtml;
+      return optionsHtml.replace('value="'+v+'"','value="'+v+'" selected');
+    }
+
+    function renderDriversTable(){
+      const tb=qs('#drivers-tbody');
+      if(!driversModel.length){ tb.innerHTML='<tr><td colspan="12" class="muted">Keine Fahrer. Bitte hinzufügen.</td></tr>'; return; }
+      tb.innerHTML = driversModel.map(function(d){
+        return ''+
+        '<tr data-did="'+d.did+'">'+
+          '<td><input type="text" value="'+(d.name||'')+'" class="drv-name"></td>'+
+          '<td><div style="position:relative;"><input type="text" value="'+(d.startAddr||'')+'" class="drv-start"><div class="suggestions"><ul></ul></div></div></td>'+
+          '<td><select class="drv-veh">'+
+             '<option value="pkw"'+(d.vehKey==='pkw'?' selected':'')+'>PKW (120)</option>'+
+             '<option value="transporter"'+(d.vehKey==='transporter'?' selected':'')+'>Transporter (100)</option>'+
+             '<option value="planensprinter"'+(d.vehKey==='planensprinter'?' selected':'')+'>Planensprinter (80)</option>'+
+          '</select></td>'+
+          '<td class="center"><input type="number" class="drv-speed num" value="'+(d.speedPct||100)+'" min="50" max="150" step="5"></td>'+
+          '<td><input type="time" class="drv-starttime" value="'+(d.startTime||'')+'"></td>'+
+          '<td><input type="time" class="drv-endtime" value="'+(d.endTime||'')+'"></td>'+
+          '<td class="right"><input type="number" class="drv-maxdur num" value="'+(d.maxDurMin||'')+'"></td>'+
+          '<td class="right"><input type="number" class="drv-maxstops num" value="'+(d.maxStops||'')+'"></td>'+
+          '<td class="center"><input type="checkbox" class="drv-return"'+(d.returnDepot?' checked':'')+'></td>'+
+          '<td class="right"><input type="number" class="drv-capkg num" value="'+(d.capKg||'')+'"></td>'+
+          '<td class="right"><input type="number" class="drv-loadkg num" value="'+(d.loadKg||'')+'"></td>'+
+          '<td><button class="btn red drv-del" type="button">Entfernen</button></td>'+
+        '</tr>';
+      }).join('');
+
+      qsa('#drivers-tbody tr').forEach(function(tr){
+        const did=tr.getAttribute('data-did'); const d=driversModel.find(function(x){return x.did===did;});
+        tr.querySelector('.drv-name').oninput=function(e){ d.name=e.target.value; saveLS(); };
+        const inpStart=tr.querySelector('.drv-start'); const sugg=tr.querySelector('.suggestions');
+        setupAutocomplete(inpStart, sugg, function(pick){ d.startAddr=pick.label; saveLS(); }); inpStart.oninput=function(e){ d.startAddr=e.target.value; saveLS(); };
+        tr.querySelector('.drv-veh').onchange=function(e){ d.vehKey=e.target.value; saveLS(); };
+        tr.querySelector('.drv-speed').onchange=function(e){ d.speedPct=Math.max(50,Math.min(150, +e.target.value||100)); saveLS(); };
+        tr.querySelector('.drv-starttime').onchange=function(e){ d.startTime=e.target.value||''; saveLS(); };
+        tr.querySelector('.drv-endtime').onchange=function(e){ d.endTime=e.target.value||''; saveLS(); };
+        tr.querySelector('.drv-maxdur').onchange=function(e){ d.maxDurMin=e.target.value||''; saveLS(); };
+        tr.querySelector('.drv-maxstops').onchange=function(e){ d.maxStops=e.target.value||''; saveLS(); };
+        tr.querySelector('.drv-return').onchange=function(e){ d.returnDepot=!!e.target.checked; saveLS(); };
+        tr.querySelector('.drv-capkg').onchange=function(e){ d.capKg=e.target.value||''; saveLS(); };
+        tr.querySelector('.drv-loadkg').onchange=function(e){ d.loadKg=e.target.value||''; saveLS(); };
+        tr.querySelector('.drv-del').onclick=function(){ removeDriver(did); };
+      });
+    }
+
+    /* ===== Datenladen ===== */
+    async function loadOrders(){
+      const tbody=qs('#orders-tbody'); tbody.innerHTML='<tr><td colspan="6" class="muted">Lade…</td></tr>';
+      try{
+        const rows = await fetchJSON(apiBase+'/api/alle-auftraege', {}, 20000);
+        ordersCache=Array.isArray(rows)?rows:[];
+      }catch(e){
+        ordersCache=[];
+        showToast('Konnte Aufträge nicht laden ('+e.message+').');
+      }
+      renderOrders();
+    }
+    function filteredOrdersByHeader(){
+      const mode=qs('#f-status').value; const d=qs('#f-date').value||'';
+      return (ordersCache||[]).filter(function(o){
+        if(mode==='laufend' && (o.status||'offen')==='zugestellt') return false;
+        if(d){
+          const rel=(o.art==='Lieferung'?o.liefertermin:o.abholtermin)||'';
+          if(!dateStarts(rel,d)) return false;
+        }
+        return true;
+      });
+    }
+    function renderOrders(){
+      const tbody=qs('#orders-tbody'); const q=(qs('#f-search').value||'').toLowerCase();
+      const list=filteredOrdersByHeader().filter(function(o){ return !q || JSON.stringify(o).toLowerCase().includes(q); });
+      if(!list.length){ tbody.innerHTML='<tr><td colspan="6" class="muted">Keine Aufträge gefunden.</td></tr>'; return; }
+      const fmt = new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit'});
+      tbody.innerHTML=list.map(function(o){
+        const abs=[o.absender_strasse||'', o.absender_ort_land||''].filter(Boolean).join(', ');
+        const emp=[o.empfaenger_strasse||'', o.empfaenger_ort_land||''].filter(Boolean).join(', ');
+        const tAb=o.abholtermin?new Date(o.abholtermin):null; const tLi=o.liefertermin?new Date(o.liefertermin):null;
+        return ''+
+        '<tr>'+
+          '<td class="center"><input type="checkbox" class="pick" data-id="'+o.id+'"></td>'+
+          '<td class="num">ID'+o.id+'</td>'+
+          '<td>'+(o.art||'-')+'<div class="hint">'+(o.status||'offen')+'</div></td>'+
+          '<td>'+(o.absender_name||'-')+'<div class="hint">'+abs+'</div></td>'+
+          '<td>'+(o.empfaenger_name||'-')+'<div class="hint">'+emp+'</div></td>'+
+          '<td>'+ (tAb? tAb.toLocaleDateString('de-DE')+' '+fmt.format(tAb):'-') + '<br>' + (tLi? tLi.toLocaleDateString('de-DE')+' '+fmt.format(tLi):'-') +'</td>'+
+        '</tr>';
+      }).join('');
+    }
+    const selectedOrderIds = function(){ return qsa('.pick:checked').map(function(x){ return +x.getAttribute('data-id'); }); };
+
+    /* ===== Manuelle Ziele ===== */
+    function renderCustomChips(){
+      const box=qs('#custom-list'); if(!customStops.length){ box.style.display='none'; box.innerHTML=''; return; }
+      box.style.display='flex';
+      box.innerHTML = customStops.map(function(s){
+        return '<span class="chip" title="'+s.label+'">📍 '+s.label+'<button data-del="'+s.id+'">✖</button></span>';
+      }).join('');
+      Array.from(box.querySelectorAll('button[data-del]')).forEach(function(btn){
+        btn.onclick=function(){ const id=btn.getAttribute('data-del'); customStops=customStops.filter(function(x){return x.id!==id;}); stopsModel=stopsModel.filter(function(st){return st.sid!==id;}); renderCustomChips(); renderStopsTable(); saveLS(); };
+      });
+    }
+    function addCustomPicked(place){
+      const sid='C'+(customSeq++); customStops.push({ id:sid, label:place.label, lat:place.lat, lng:place.lng });
+      const inp=qs('#custom-input'); if(inp) inp.value=''; renderCustomChips(); saveLS();
+    }
+    async function addCustomFromInput(){
+      const inp=qs('#custom-input'); const text=(inp.value||'').trim(); if(!text) return;
+      const g=await orsGeocode(text); if(!g){ showToast('Adresse nicht gefunden.'); return; }
+      addCustomPicked(g);
+    }
+    function initCustomAutocomplete(){
+      const customInp=qs('#custom-input'), customSugg=qs('#custom-suggestions');
+      setupAutocomplete(customInp, customSugg, function(pick){ addCustomPicked(pick); });
+      customInp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); addCustomFromInput(); }});
+      qs('#btn-add-custom').onclick = addCustomFromInput;
+    }
+
+    /* ===== Packlast (kg) ===== */
+    async function computeOrderKg(o){
+      try{
+        const p = await fetchJSON(apiBase+'/api/packstuecke/'+o.id, {}, 20000);
+        if(!Array.isArray(p)||!p.length) return '';
+        let kg=0; p.forEach(function(x){ const g=parseFloat(x.gewicht||0); if(!isNaN(g)) kg+=g; });
+        return +kg.toFixed(2);
+      }catch(e){
+        return '';
+      }
+    }
+
+    /* ===== Stopps (Übernehmen) ===== */
+    async function buildStopsFromSelection(){
+      const mode = qs('#target-mode').value;
+      const ids  = selectedOrderIds();
+      const selOrders = ids.map(function(id){ return ordersCache.find(function(o){return o.id===id;}); }).filter(Boolean);
+      const result = await buildStopsFromOrders(selOrders, mode);
+      stopsModel=[].concat(result, customStops.map(function(c){ return { sid:c.id, kind:'Manuell', ordId:null, addrString:c.label, serviceMin:'', twFrom:'', twTo:'', hard:false, kg:'', tags:[], fixDid:'', predecessor:'', loadEffect:0 }; }));
+      renderStopsTable(); saveLS();
+    }
+
+    async function buildStopsFromOrders(orders, mode){
+      const out=[];
+      for(let i=0;i<orders.length;i++){
+        const o=orders[i];
+        const abs=[o.absender_strasse||'', o.absender_ort_land||''].filter(Boolean).join(', ');
+        const emp=[o.empfaenger_strasse||'', o.empfaenger_ort_land||''].filter(Boolean).join(', ');
+        const kg=await computeOrderKg(o);
+        if(isLL(o.id)){
+          const sidP=String(o.id)+'-P', sidD=String(o.id)+'-D';
+          out.push({ sid:sidP, kind:'Auftrag', ordId:o.id, addrString:abs, serviceMin:'', twFrom:'', twTo:'', hard:false, kg:kg, tags:[], fixDid:'', predecessor:'', loadEffect:+1 });
+          out.push({ sid:sidD, kind:'Auftrag', ordId:o.id, addrString:emp, serviceMin:'', twFrom:'', twTo:'', hard:false, kg:kg, tags:[], fixDid:'', predecessor:sidP, loadEffect:-1 });
+        }else{
+          const dest=(mode==='absender')?abs:(mode==='empfaenger')?emp:((o.art||'Abholung')==='Lieferung'?emp:abs);
+          const loadEffect=((o.art||'Abholung')==='Abholung')?+1:-1;
+          out.push({ sid:String(o.id), kind:'Auftrag', ordId:o.id, addrString:dest, serviceMin:'', twFrom:'', twTo:'', hard:false, kg:kg, tags:[], fixDid:'', predecessor:'', loadEffect:loadEffect });
+        }
+      }
+      return out;
+    }
+
+    /* ===== Stoppliste UI ===== */
+    function renderStopsTable(){
+      const tb=qs('#stops-tbody');
+      if(!stopsModel.length){ tb.innerHTML='<tr><td colspan="13" class="muted">Noch keine Stopps übernommen.</td></tr>'; return; }
+
+      const driverOptions = ['<option value="">—</option>'].concat(driversModel.map(function(d){ return '<option value="'+d.did+'">'+d.name+'</option>'; })).join('');
+
+      tb.innerHTML = stopsModel.map(function(s,idx){
+        return ''+
+        '<tr draggable="true" data-idx="'+idx+'">'+
+          '<td class="drag">≡</td>'+
+          '<td>'+s.kind+'</td>'+
+          '<td class="num">'+s.sid+(s.kind==='Auftrag'?' / ID'+s.ordId:'')+'</td>'+
+          '<td>'+
+            '<div style="position:relative;">'+
+              '<input type="text" value="'+(s.addrString||'')+'" data-k="addr" placeholder="Straße Hausnr, Ort">'+
+              '<div class="suggestions"><ul></ul></div>'+
+            '</div>'+
+          '</td>'+
+          '<td class="right"><input type="number" min="0" step="1" value="'+(s.serviceMin||'')+'" data-k="svc" class="num"></td>'+
+          '<td><input type="time" value="'+(s.twFrom||'')+'" data-k="from"></td>'+
+          '<td><input type="time" value="'+(s.twTo||'')+'" data-k="to"></td>'+
+          '<td class="center"><input type="checkbox" '+(s.hard?'checked':'')+' data-k="hard"></td>'+
+          '<td class="right"><input type="number" step="0.1" value="'+(s.kg||'')+'" data-k="kg" class="num"></td>'+
+          '<td><input type="text" value="'+((s.tags||[]).join(', '))+'" data-k="tags" placeholder="z.B. kühl"></td>'+
+          '<td><select data-k="fixDid">'+ markSelectedOption(driverOptions, s.fixDid) +'</select></td>'+
+          '<td><input type="text" value="'+(s.predecessor||'')+'" data-k="pred" placeholder="SID"></td>'+
+          '<td><button class="btn red" data-del="'+s.sid+'" type="button">Entfernen</button></td>'+
+        '</tr>';
+      }).join('');
+
+      // Entfernen
+      Array.from(tb.querySelectorAll('button[data-del]')).forEach(function(b){
+        b.onclick=function(){
+          const sid=b.getAttribute('data-del');
+          const st=stopsModel.find(function(x){return x.sid===sid;});
+          if(st && st.kind==='Auftrag'){
+            const cb=document.querySelector('.pick[data-id="'+st.ordId+'"]'); if(cb) cb.checked=false;
+          }else{
+            customStops=customStops.filter(function(c){return c.id!==sid;}); renderCustomChips();
+          }
+          stopsModel=stopsModel.filter(function(x){return x.sid!==sid;}); renderStopsTable(); saveLS();
+        };
+      });
+
+      // Feld-Updates
+      Array.from(tb.querySelectorAll('input, select')).forEach(function(inp){
+        inp.onchange=function(){
+          const tr=inp.closest('tr'); const i=+tr.getAttribute('data-idx'); const k=inp.getAttribute('data-k');
+          if(!stopsModel[i]) return;
+          if(k==='addr') stopsModel[i].addrString=inp.value;
+          if(k==='svc') stopsModel[i].serviceMin=inp.value;
+          if(k==='from') stopsModel[i].twFrom=inp.value||'';
+          if(k==='to') stopsModel[i].twTo=inp.value||'';
+          if(k==='hard') stopsModel[i].hard=inp.checked;
+          if(k==='kg') stopsModel[i].kg=inp.value||'';
+          if(k==='tags') stopsModel[i].tags=parseTags(inp.value);
+          if(k==='fixDid') stopsModel[i].fixDid=inp.value||'';
+          if(k==='pred') stopsModel[i].predecessor=(inp.value||'').trim();
+          saveLS();
+        };
+      });
+
+      // Autocomplete an Adressfeldern
+      Array.from(qsa('#stops-tbody tr')).forEach(function(tr){
+        const i=+tr.getAttribute('data-idx');
+        const inp=tr.querySelector('input[data-k="addr"]');
+        const sugg=tr.querySelector('.suggestions');
+        setupAutocomplete(inp, sugg, function(pick){ stopsModel[i].addrString=pick.label; inp.value=pick.label; saveLS(); });
+      });
+
+      // Drag & Drop
+      Array.from(tb.querySelectorAll('tr[draggable="true"]')).forEach(function(row){
+        row.addEventListener('dragstart',function(e){ row.classList.add('dragging'); e.dataTransfer.setData('text/plain', row.getAttribute('data-idx')); });
+        row.addEventListener('dragend', function(){ row.classList.remove('dragging'); });
+        row.addEventListener('dragover',function(e){ e.preventDefault(); row.classList.add('drop-target'); });
+        row.addEventListener('dragleave', function(){ row.classList.remove('drop-target'); });
+        row.addEventListener('drop',function(e){ e.preventDefault(); row.classList.remove('drop-target');
+          const fromIdx=+e.dataTransfer.getData('text/plain'); const toIdx=+row.getAttribute('data-idx');
+          if(isNaN(fromIdx)||isNaN(toIdx)||fromIdx===toIdx) return;
+          const item=stopsModel.splice(fromIdx,1)[0]; stopsModel.splice(toIdx,0,item);
+          renderStopsTable(); saveLS();
+        });
+      });
+    }
+
+    /* ===== Optimierer ===== */
+    function buildWindows(nodeOffset){
+      const win={}, hard={}, svc={}; const defSvc=Math.max(0,parseInt(qs('#default-service').value||'0',10));
+      stopsModel.forEach(function(st,i){ const idx=nodeOffset+i; const f=timeToMinutes(st.twFrom), t=timeToMinutes(st.twTo); win[idx]={startSec:f!=null?f*60:null, endSec:t!=null?t*60:null}; hard[idx]=!!st.hard; });
+      stopsModel.forEach(function(st,i){ const idx=nodeOffset+i; const sm=st.serviceMin!==''?Math.max(0,parseInt(st.serviceMin,10)):defSvc; svc[idx]=sm*60; });
+      return { win, hard, svc };
+    }
+    function evalLeg(matrix, fromIdx, toIdx, curTimeSec, scale, windows, hardFlags, serviceSec, traffic){
+      const driveBase=matrix.durations[fromIdx][toIdx], drive=driveBase*(1/scale)*(traffic||1.0), dist=matrix.distances[fromIdx][toIdx];
+      let arr=curTimeSec+drive; const w=windows[toIdx]||{}, s=w.startSec, e=w.endSec; let wait=0, late=0, hardViolation=false;
+      if(s!=null&&arr<s){ wait=s-arr; arr=s; } if(e!=null&&arr>e){ late=arr-e; if(hardFlags[toIdx]) hardViolation=true; }
+      const depart=arr+(serviceSec[toIdx]||0); return { dist, drive, wait, late, hardViolation, arriveSec:arr, departSec:depart };
+    }
+    function twoOptRoute(matrix, seq, ctx){
+      const C=ctx;
+      function evalRoute(r){
+        let cur=C.startIdx, t=C.startTimeSec||0; let sumDist=0,sumDur=0,softLate=0,hardV=0; const legs=[];
+        for(let x=0;x<r.length;x++){
+          const j=r[x]; const leg=evalLeg(matrix, cur, j, t, C.speedScale, C.windows, C.hardFlags, C.serviceSec, C.traffic); legs.push({to:j, dist:leg.dist, drive:leg.drive, wait:leg.wait, late:leg.late, hardViolation:leg.hardViolation, arriveSec:leg.arriveSec, departSec:leg.departSec});
+          sumDist+=leg.dist; sumDur+=leg.drive; softLate+=leg.late; if(leg.hardViolation) hardV++; t=leg.departSec; cur=j;
+        }
+        if(C.includeReturn){
+          const leg=evalLeg(matrix, cur, C.startIdx, t, C.speedScale, C.windows, C.hardFlags, C.serviceSec, C.traffic);
+          legs.push({to:C.startIdx, dist:leg.dist, drive:leg.drive, wait:leg.wait, late:leg.late, hardViolation:leg.hardViolation, arriveSec:leg.arriveSec, departSec:leg.departSec});
+          sumDist+=leg.dist; sumDur+=leg.drive; softLate+=leg.late; if(leg.hardViolation) hardV++; t=leg.departSec;
+        }
+        if(C.endSec!=null && t>C.endSec) hardV++; if(C.maxDurSec!=null && (t-(C.startTimeSec||0))>C.maxDurSec) hardV++;
+        return { legs, sumDist, sumDur, softLate, hardV, endTimeSec:t };
+      }
+      let best=seq.slice(), bestE=evalRoute(best), improved=true;
+      while(improved){
+        improved=false;
+        for(let i=0;i<best.length-1;i++){
+          for(let k=i+1;k<best.length;k++){
+            const cand=best.slice(0,i).concat(best.slice(i,k+1).reverse(), best.slice(k+1));
+            const ev=evalRoute(cand);
+            const better=(ev.hardV<bestE.hardV)|| (ev.hardV===bestE.hardV && (ev.softLate+ev.sumDur)<(bestE.softLate+bestE.sumDur)) || (ev.hardV===bestE.hardV && (ev.softLate+ev.sumDur)===(bestE.softLate+bestE.sumDur) && ev.sumDist<bestE.sumDist);
+            if(better){ best=cand; bestE=ev; improved=true; }
+          }
+        }
+      }
+      return { route:best, eval:bestE };
+    }
+    function baseDayMs(){ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+
+    function buildDriverPlanUI(container, driver, allNodes, seq, evalRes, baseMs, startTimeSec, includeReturn){
+      const rows=[]; let eta=(startTimeSec!=null)?(baseMs+startTimeSec*1000):null; let cumKm=0, cumMin=0; const legs=evalRes.legs;
+      for(let i=0;i<seq.length;i++){
+        const j=seq[i]; const node=allNodes[j]; const leg=legs[i]; if(eta!=null){ eta+=leg.drive*1000; if(leg.wait>0) eta+=leg.wait*1000; }
+        const etaStr=eta!=null?new Date(eta).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'–';
+        const legKm=(leg.dist/1000).toFixed(1), legMin=Math.round(leg.drive/60);
+        cumKm += parseFloat(legKm); cumMin += legMin + Math.round(leg.wait/60);
+        rows.push({ idx:i+1, type:node.kind||(String(node.id).startsWith('C')?'Manuell':'Auftrag'), idtxt:String(node.id).startsWith('C')?'manuell':('ID'+node.id), addr:node.label, legKm:legKm, legMin:legMin, eta:etaStr, sumKm: cumKm.toFixed(1), sumMin: cumMin });
+      }
+      if(includeReturn && legs.length>seq.length-1){
+        const retLeg=legs[legs.length-1]; if(eta!=null){ eta+=retLeg.drive*1000; if(retLeg.wait>0) eta+=retLeg.wait*1000; }
+        const etaStrR=eta!=null?new Date(eta).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'–';
+        cumKm += +(retLeg.dist/1000).toFixed(1); cumMin += Math.round(retLeg.drive/60)+Math.round(retLeg.wait/60);
+        rows.push({ idx:rows.length+1, type:'Depot', idtxt:'-', addr:allNodes[driver.startIdx].label, legKm:(retLeg.dist/1000).toFixed(1), legMin:Math.round(retLeg.drive/60), eta:etaStrR, sumKm:cumKm.toFixed(1), sumMin:cumMin });
+      }
+      const drvBox=document.createElement('div'); drvBox.className='drv-card';
+      drvBox.innerHTML='' +
+        '<div class="drv-title">'+(driver.name||'')+' – '+({'pkw':'PKW (120)','transporter':'Transporter (100)','planensprinter':'Planensprinter (80)'}[driver.vehKey]||driver.vehKey||'')+
+          ' <span class="badge blue">Hard: '+evalRes.hardV+'</span> <span class="badge red">Soft: '+Math.round(evalRes.softLate/60)+' min</span></div>'+
+        '<div class="bar" style="gap:8px; margin:6px 0 8px;">'+
+          '<button class="btn green btn-open-gmaps" type="button">In Google Maps öffnen</button>'+
+          '<button class="btn btn-export-csv" type="button">CSV exportieren</button>'+
+          '<button class="btn btn-export-gpx" type="button">GPX exportieren</button>'+
+          '<button class="btn btn-copy" type="button">Adressen kopieren</button>'+
+          '<button class="btn btn-mix" type="button" title="Straßenanteile analysieren">Straßenmix analysieren</button>'+
+        '</div>'+
+        '<div class="hint mix-out"></div>'+
+        '<div class="table-wrap"><table><thead><tr><th>#</th><th>Typ</th><th>Kennung</th><th>Adresse</th><th class="right">Teilstrecke</th><th class="right">Fahrzeit</th><th>ETA</th><th class="right">Σ km</th><th class="right">Σ min</th></tr></thead><tbody class="plan-tbody">'+
+          rows.map(function(r){ return '<tr><td class="num">'+r.idx+'</td><td>'+r.type+'</td><td>'+r.idtxt+'</td><td>'+r.addr+'</td><td class="right num">'+r.legKm+'</td><td class="right num">'+r.legMin+'</td><td>'+r.eta+'</td><td class="right num">'+r.sumKm+'</td><td class="right num">'+r.sumMin+'</td></tr>'; }).join('')+
+        '</tbody></table></div>';
+
+      const origin = allNodes[driver.startIdx].lat+','+allNodes[driver.startIdx].lng;
+      const stops  = seq.map(function(i){ return allNodes[i]; });
+      const destination = driver.returnDepot? origin : (stops.length? (stops[stops.length-1].lat+','+stops[stops.length-1].lng) : origin);
+      const waypoints  = (driver.returnDepot?stops:stops.slice(0,-1)).map(function(s){ return s.lat+','+s.lng; }).join('|');
+      const gmaps='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(destination)+(waypoints?('&waypoints='+encodeURIComponent(waypoints)):'');
+      drvBox.querySelector('.btn-export-csv').onclick=function(){
+        const header=['#','Typ','Kennung','Adresse','Teilstrecke (km)','Fahrzeit (min)','ETA','Σ km','Σ min'];
+        const lines=[header].concat(rows.map(function(r){ return [r.idx,r.type,r.idtxt,r.addr,r.legKm,r.legMin,r.eta,r.sumKm,r.sumMin]; }));
+        const csv=lines.map(function(cols){ return cols.map(function(v){ const s=String(v==null?'':v); return /[;\"\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s; }).join(';'); }).join('\n');
+        const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='route_'+( (driver.name||'fahrer').replace(/\s+/g,'_') )+'.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
+      };
+      drvBox.querySelector('.btn-export-gpx').onclick=function(){
+        const allPts=[allNodes[driver.startIdx]].concat(stops).concat(driver.returnDepot?[allNodes[driver.startIdx]]:[]);
+        const pts = allPts.map(function(p){ return '<trkpt lat="'+p.lat+'" lon="'+p.lng+'"></trkpt>'; }).join('');
+        const gpx='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="PandaKurier" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+(driver.name||'Route')+'</name><trkseg>'+pts+'</trkseg></trk></gpx>';
+        const blob=new Blob([gpx],{type:'application/gpx+xml;charset=utf-8;'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='route_'+( (driver.name||'fahrer').replace(/\s+/g,'_') )+'.gpx'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
+      };
+      drvBox.querySelector('.btn-copy').onclick=async function(){
+        const text=rows.map(function(r){ return r.addr; }).join('\n');
+        try{ await navigator.clipboard.writeText(text); showToast('Adressen kopiert.'); }
+        catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); showToast('Adressen kopiert.'); }catch(e2){ showToast('Kopieren fehlgeschlagen.'); } document.body.removeChild(ta); }
+      };
+      drvBox.querySelector('.btn-open-gmaps').onclick=function(){ window.open(gmaps,'_blank','noopener'); };
+      drvBox.querySelector('.btn-mix').onclick = async function(){
+        const pts=[allNodes[driver.startIdx]].concat(stops).concat(includeReturn?[allNodes[driver.startIdx]]:[]);
+        const coords=pts.map(function(p){ return [p.lng,p.lat]; });
+        const box=drvBox.querySelector('.mix-out'); box.textContent='Analysiere…';
+        try{ const mix=await orsDirectionsWayMix(coords);
+          box.innerHTML='Innerorts: <b>'+mix.pct.inner.toFixed(1)+'%</b> · Außerorts: <b>'+mix.pct.extra.toFixed(1)+'%</b> · Autobahn: <b>'+mix.pct.motorway.toFixed(1)+'%</b>';
+        }catch(e){ box.textContent='Analyse fehlgeschlagen (ORS Directions).'; }
+      };
+      container.appendChild(drvBox);
+      return { rows, gmaps };
+    }
+
+    async function runOptimize(){
+      qs('#out').style.display='block'; qs('#routes-container').innerHTML=''; qs('#global-summary').textContent='';
+      if(!driversModel.length){ showToast('Bitte mindestens einen Fahrer anlegen.'); return; }
+      if(qs('#keep-order').checked && driversModel.length>1){ showToast('„Manuelle Reihenfolge“ funktioniert nur mit 1 Fahrer.'); return; }
+      if(!stopsModel.length){ await buildStopsFromSelection(); } if(!stopsModel.length){ showToast('Bitte Stopps übernehmen oder manuelle Ziele hinzufügen.'); return; }
+
+      const drvGeos=await Promise.all(driversModel.map(function(d){ return orsGeocode(d.startAddr); }));
+      const badDrv=drvGeos.map(function(g,i){ return {g,i}; }).filter(function(x){return !x.g;});
+      if(badDrv.length){ showToast('Fahrer-Startadresse nicht gefunden: '+badDrv.map(function(x){return driversModel[x.i].name;}).join(', ')); return; }
+
+      const geoStops=await Promise.all(stopsModel.map(function(st){ return orsGeocode(st.addrString); }));
+      const badStops=geoStops.map(function(g,i){ return {g,i}; }).filter(function(x){return !x.g;});
+      if(badStops.length){ showToast('Adresse(n) nicht gefunden: '+badStops.map(function(x){return stopsModel[x.i].addrString;}).join(' | ')); return; }
+
+      const all=[];
+      driversModel.forEach(function(d,i){ all.push({ id:d.did, lat:drvGeos[i].lat, lng:drvGeos[i].lng, label:drvGeos[i].label, kind:'Depot' }); });
+      geoStops.forEach(function(g,i){ all.push({ id:stopsModel[i].sid, lat:g.lat, lng:g.lng, label:g.label, kind:stopsModel[i].kind }); });
+
+      const drvOffset=0, stopOffset=driversModel.length;
+      const locs=all.map(function(p){ return [p.lng,p.lat]; });
+      let matrix;
+      try{ matrix=await orsMatrix(locs); }
+      catch(e){ showToast('Fehler bei ORS (Matrix): '+e.message); return; }
+
+      const w = buildWindows(stopOffset); const windows=w.win, hardFlags=w.hard, serviceSec=w.svc;
+      const traffic=Math.max(0.5, parseFloat(qs('#traffic-factor').value||'1'))||1;
+
+      if(driversModel.length===1 && qs('#keep-order').checked){
+        const d=driversModel[0];
+        const speedBase = ({pkw:120,transporter:100,planensprinter:80}[d.vehKey]||100);
+        const ctx={ startIdx:drvOffset, startTimeSec:minutesToSec(timeToMinutes(d.startTime)), speedScale:120/(speedBase*(d.speedPct||100)/100), windows:windows, hardFlags:hardFlags, serviceSec:serviceSec, includeReturn:!!d.returnDepot, traffic:traffic, endSec:minutesToSec(timeToMinutes(d.endTime)), maxDurSec:minutesToSec(d.maxDurMin||null) };
+        const seq=stopsModel.map(function(_,i){ return stopOffset+i; });
+        const improved=twoOptRoute(matrix, seq, ctx);
+        buildDriverPlanUI(qs('#routes-container'), {name:d.name, vehKey:d.vehKey, startIdx:drvOffset, returnDepot:d.returnDepot}, all, improved.route, improved.eval, baseDayMs(), ctx.startTimeSec, d.returnDepot);
+        qs('#global-summary').textContent='Gesamt: '+(improved.eval.sumDist/1000).toFixed(1)+' km · '+Math.round(improved.eval.sumDur/60)+' min · Hard: '+improved.eval.hardV+' · Soft: '+Math.round(improved.eval.softLate/60)+' min';
+        return;
+      }
+
+      const driverStates=driversModel.map(function(d,i){
+        const speedBase = ({pkw:120,transporter:100,planensprinter:80}[d.vehKey]||100);
+        return { did:d.did, name:d.name, vehKey:d.vehKey, startIdx:drvOffset+i, curIdx:drvOffset+i, tSec:minutesToSec(timeToMinutes(d.startTime))||0, endSec:minutesToSec(timeToMinutes(d.endTime)), maxDurSec:minutesToSec(d.maxDurMin||null), maxStops:parseInt(d.maxStops)||0, returnDepot:!!d.returnDepot, speedScale:120/(speedBase*(d.speedPct||100)/100), loadKg:parseFloat(d.loadKg||0)||0, capKg:parseFloat(d.capKg||''), seq:[], visited:new Set(), willVisit:new Set() };
+      });
+
+      const stopIdxs=stopsModel.map(function(_,i){ return stopOffset+i; });
+      const idxBySid={}; all.forEach(function(n,i){ if(String(n.id).startsWith('C')||String(n.id).match(/^\d+(-[PD])?$/)) idxBySid[n.id]=i; });
+      const kgByIdx={}, effectByIdx={}, reqByIdx={}, fixByIdx={}, predByIdx={};
+      stopsModel.forEach(function(st,i){ const idx=stopOffset+i; kgByIdx[idx]=parseFloat(st.kg||0)||0; effectByIdx[idx]=st.loadEffect||0; reqByIdx[idx]=st.tags||[]; fixByIdx[idx]=st.fixDid||''; predByIdx[idx]=(st.predecessor||'').trim(); });
+
+      function greedyAssign(matrix, driverStates, stopIdxs, ctx){
+        const unassigned=new Set(stopIdxs); let guard=0;
+        while(unassigned.size && guard<6000){ guard++; let best=null;
+          for(let d=0; d<driverStates.length; d++){
+            const ds=driverStates[d]; if(ds.maxStops && ds.seq.length>=ds.maxStops) continue;
+            unassigned.forEach(function(j){
+              if(fixByIdx[j] && fixByIdx[j]!==ds.did) return;
+              const predSid=predByIdx[j]; if(predSid){ const predIdx=idxBySid[predSid]; if(predIdx && (!ds.visited.has(predIdx) && !ds.willVisit.has(predIdx))) return; }
+              const dKg=kgByIdx[j]||0, eff=effectByIdx[j]||0; if(eff>0){ if(ds.capKg!=null && (ds.loadKg + dKg) > ds.capKg) return; }
+              const leg=evalLeg(matrix, ds.curIdx, j, ds.tSec, ds.speedScale, ctx.windows, ctx.hardFlags, ctx.serviceSec, ctx.traffic);
+              const key=[leg.hardViolation?1:0, Math.round(leg.late), Math.round(leg.arriveSec)];
+              if(!best || key[0]<best.key[0] || (key[0]===best.key[0] && (key[1]<best.key[1] || (key[1]===best.key[1] && key[2]<best.key[2])))) best={ d:d, j:j, key:key, leg:leg, dKg:dKg, eff:eff };
+            });
+          }
+          if(!best) break;
+          const ds=driverStates[best.d]; ds.seq.push(best.j); ds.tSec=best.leg.departSec; ds.curIdx=best.j; ds.willVisit.add(best.j);
+          if(best.eff>0) ds.loadKg += best.dKg; else if(best.eff<0) ds.loadKg = Math.max(0, ds.loadKg - best.dKg);
+          unassigned.delete(best.j);
+        }
+        return { unassigned:Array.from(unassigned) };
+      }
+
+      const assignRes=greedyAssign(matrix, driverStates, stopIdxs, { windows:windows, hardFlags:hardFlags, serviceSec:serviceSec, traffic:traffic });
+      const unassigned=assignRes.unassigned||[];
+
+      let totalDist=0,totalDur=0,totalHard=0,totalSoft=0; const cont=qs('#routes-container');
+      for(let dsi=0; dsi<driverStates.length; dsi++){
+        const ds=driverStates[dsi]; const seq=ds.seq.slice(); let evalObj={legs:[],sumDist:0,sumDur:0,softLate:0,hardV:0};
+        if(seq.length){
+          const ctx={ startIdx:ds.startIdx, startTimeSec:ds.tSec, speedScale:ds.speedScale, windows:windows, hardFlags:hardFlags, serviceSec:serviceSec, includeReturn:ds.returnDepot, endSec:ds.endSec, maxDurSec:ds.maxDurSec, traffic:traffic };
+          const improved=twoOptRoute(matrix, seq, ctx); evalObj=improved.eval;
+          buildDriverPlanUI(cont, ds, all, improved.route, evalObj, baseDayMs(), minutesToSec(timeToMinutes(driversModel.find(function(x){return x.did===ds.did;}).startTime))||0, ds.returnDepot);
+        }
+        totalDist+=evalObj.sumDist; totalDur+=evalObj.sumDur; totalHard+=evalObj.hardV; totalSoft+=evalObj.softLate;
+      }
+      if(unassigned.length){
+        const box=document.createElement('div'); box.className='drv-card';
+        box.innerHTML='<div class="drv-title">Nicht zugewiesene Stopps</div><ul style="margin:6px 0 0 18px;">'+unassigned.map(function(idx){ return '<li>'+all[idx].label+'</li>'; }).join('')+'</ul><div class="hint" style="margin-top:6px;">Grund: harte Zeitfenster, Kapazität (kg), fixierter Fahrer, Vorgänger-SID…</div>';
+        cont.appendChild(box);
+      }
+      qs('#global-summary').textContent='Gesamt: '+(totalDist/1000).toFixed(1)+' km · '+Math.round(totalDur/60)+' min · Hard: '+totalHard+' · Soft: '+Math.round(totalSoft/60)+' min';
+    }
+
+    /* ===== Import-Dialog ===== */
+    function ensureImportModal(){
+      if(document.getElementById('import-backdrop')) return;
+      // (hier nicht nötig – Modal ist bereits im HTML)
+    }
+    function closeImport(){ const b=qs('#import-backdrop'); if(b) b.style.display='none'; }
+    function openImportDialog(){ ensureImportModal(); const b=qs('#import-backdrop'); b.style.display='flex'; renderImportList(); }
+
+    function currentSelectionCount(selMap){ let c=0; selMap.forEach(function(v){ if(v.P) c++; if(v.D) c++; }); return c; }
+
+    function renderImportList(){
+      const tbody=qs('#imp-tbody');
+      const list=filteredOrdersByHeader();
+      const existing=new Set(stopsModel.map(function(s){return s.sid;}));
+      const sel=new Map(); list.forEach(function(o){ sel.set(o.id, {P:false, D:false}); });
+
+      function rowHTML(o){
+        const abs=[o.absender_strasse||'', o.absender_ort_land||''].filter(Boolean).join(', ');
+        const emp=[o.empfaenger_strasse||'', o.empfaenger_ort_land||''].filter(Boolean).join(', ');
+        const pSid=o.id+'-P', dSid=o.id+'-D';
+        const pExists=existing.has(pSid);
+        const dExists=existing.has(dSid) || existing.has(String(o.id));
+        return ''+
+        '<tr data-id="'+o.id+'">'+
+          '<td class="num">ID'+o.id+'</td>'+
+          '<td>'+(o.absender_name||'-')+'<div class="hint">'+abs+'</div></td>'+
+          '<td>'+(o.empfaenger_name||'-')+'<div class="hint">'+emp+'</div></td>'+
+          '<td>'+
+            '<label class="'+(pExists?'dim':'')+'"><input type="checkbox" class="selP" '+(pExists?'disabled':'')+'> P'+(pExists?' <span class="tag">vorhanden</span>':'')+'</label> '+
+            '<label class="'+(dExists?'dim':'')+'"><input type="checkbox" class="selD" '+(dExists?'disabled':'')+'> D'+(dExists?' <span class="tag">vorhanden</span>':'')+'</label>'+
+          '</td>'+
+        '</tr>';
+      }
+
+      function applyFilter(){
+        const q=(qs('#imp-search').value||'').toLowerCase();
+        const filtered = list.filter(function(o){ return !q || JSON.stringify(o).toLowerCase().includes(q); });
+        if(!filtered.length){ tbody.innerHTML='<tr><td colspan="4" class="muted">Keine Treffer.</td></tr>'; return; }
+        tbody.innerHTML = filtered.map(rowHTML).join('');
+        Array.from(tbody.querySelectorAll('tr')).forEach(function(tr){
+          const id=+tr.getAttribute('data-id');
+          const p=tr.querySelector('.selP'), d=tr.querySelector('.selD');
+          if(p) p.onchange=function(){ sel.get(id).P=!!p.checked; updateCount(); };
+          if(d) d.onchange=function(){ sel.get(id).D=!!d.checked; updateCount(); };
+        });
+      }
+
+      function updateCount(){
+        const c=currentSelectionCount(sel);
+        qs('#imp-count').textContent = c+' Ziel'+(c===1?'':'e')+' ausgewählt.';
+        qs('#imp-apply').disabled = c===0;
+      }
+
+      qs('#imp-search').oninput = applyFilter;
+      qs('#imp-all-p').onclick = function(){ Array.from(tbody.querySelectorAll('.selP:not(:disabled)')).forEach(function(cb){ cb.checked=true; const id=+cb.closest('tr').getAttribute('data-id'); sel.get(id).P=true; }); updateCount(); };
+      qs('#imp-all-d').onclick = function(){ Array.from(tbody.querySelectorAll('.selD:not(:disabled)')).forEach(function(cb){ cb.checked=true; const id=+cb.closest('tr').getAttribute('data-id'); sel.get(id).D=true; }); updateCount(); };
+      qs('#imp-all-both').onclick = function(){ Array.from(tbody.querySelectorAll('tr')).forEach(function(tr){ const id=+tr.getAttribute('data-id'); const p=tr.querySelector('.selP'); const d=tr.querySelector('.selD'); if(p&&!p.disabled){ p.checked=true; sel.get(id).P=true; } if(d&&!d.disabled){ d.checked=true; sel.get(id).D=true; } }); updateCount(); };
+      qs('#imp-none').onclick = function(){ Array.from(tbody.querySelectorAll('.selP, .selD')).forEach(function(cb){ if(!cb.disabled) cb.checked=false; }); sel.forEach(function(v){ v.P=false; v.D=false; }); updateCount(); };
+
+      qs('#imp-cancel').onclick = closeImport;
+      qs('#imp-apply').onclick = async function(){
+        const toBuild=[]; sel.forEach(function(v,id){ if(v.P||v.D){ const o=list.find(function(x){return x.id===id;}); if(o) toBuild.push(o); } });
+        if(!toBuild.length){ showToast('Keine Auswahl.'); return; }
+        const kgMap=new Map(); await Promise.all(toBuild.map(async function(o){ kgMap.set(o.id, await computeOrderKg(o)); }));
+        const newStops=[];
+        sel.forEach(function(v,id){
+          const o=list.find(function(x){return x.id===id;}); if(!o) return;
+          const abs=[o.absender_strasse||'', o.absender_ort_land||''].filter(Boolean).join(', ');
+          const emp=[o.empfaenger_strasse||'', o.empfaenger_ort_land||''].filter(Boolean).join(', ');
+          const kg = kgMap.get(o.id) || '';
+          const pSid=id+'-P', dSid=id+'-D';
+          if(v.P && !existing.has(pSid)){
+            newStops.push({ sid:pSid, kind:'Auftrag', ordId:o.id, addrString:abs, serviceMin:'', twFrom:'', twTo:'', hard:false, kg:kg, tags:[], fixDid:'', predecessor:'', loadEffect:+1 });
+          }
+          if(v.D && !existing.has(dSid) && !existing.has(String(id))){
+            const pred = v.P ? pSid : '';
+            newStops.push({ sid:dSid, kind:'Auftrag', ordId:o.id, addrString:emp, serviceMin:'', twFrom:'', twTo:'', hard:false, kg:kg, tags:[], fixDid:'', predecessor:pred, loadEffect:-1 });
+          }
+        });
+        if(!newStops.length){ showToast('Keine neuen Ziele auszuwählen (alles vorhanden).'); return; }
+        stopsModel = stopsModel.concat(newStops);
+        renderStopsTable(); saveLS(); closeImport();
+      };
+
+      applyFilter();
+      updateCount();
+    }
+
+    /* ===== Events / Init ===== */
+    document.addEventListener('DOMContentLoaded', async function(){
+      const hadState = localStorage.getItem(LS_KEY) !== null;
+      loadLS();
+
+      // Buttons
+      qs('#btn-add-driver').onclick = function(){ addDriver(); };
+      qs('#btn-clear-drivers').onclick = function(){ clearDrivers(); };
+      qs('#btn-import-dashboard').onclick = async function(){ if(!ordersCache.length){ await loadOrders(); } openImportDialog(); };
+
+      if(!hadState && !driversModel.length){
+        addDriver({ name:'Fahrer 1', vehKey:'transporter', startAddr:'Geraer Straße 13, 06712 Zeitz', speedPct:100 });
+        addDriver({ name:'Fahrer 2', vehKey:'planensprinter', startAddr:'Geraer Straße 13, 06712 Zeitz', speedPct:100 });
+        saveLS();
+      } else {
+        renderDriversTable();
+      }
+
+      loadOrders();
+      qs('#btn-reload').onclick = loadOrders;
+      qs('#f-search').oninput = renderOrders;
+      qs('#f-status').onchange = renderOrders;
+      qs('#f-date').onchange = renderOrders;
+      qs('#btn-all').onclick = function(){ qsa('.pick').forEach(function(cb){ cb.checked=true; }); };
+      qs('#btn-none').onclick = function(){ qsa('.pick').forEach(function(cb){ cb.checked=false; }); };
+
+      // Autocomplete Felder
+      initCustomAutocomplete();
+      renderCustomChips();
+
+      // Stoppliste
+      qs('#btn-build-stops').onclick = buildStopsFromSelection;
+      qs('#btn-clear-stops').onclick = function(){ stopsModel=[]; renderStopsTable(); saveLS(); };
+      renderStopsTable();
+
+      // Optimierung
+      qs('#btn-opt').onclick = runOptimize;
+
+      // JSON Import/Export
+      qs('#btn-export-json').onclick = function(){
+        const obj={driversModel:driversModel,stopsModel:stopsModel,customStops:customStops};
+        const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+        const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='optimizer_config.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
+      };
+      qs('#btn-import-json').onclick = function(){
+        const inp=document.createElement('input'); inp.type='file'; inp.accept='application/json';
+        inp.onchange=function(){ const f=inp.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=function(){ try{ const obj=JSON.parse(fr.result); driversModel=obj.driversModel||[]; stopsModel=obj.stopsModel||[]; customStops=obj.customStops||[]; renderDriversTable(); renderStopsTable(); renderCustomChips(); saveLS(); }catch(e){ showToast('Ungültige JSON.'); } }; fr.readAsText(f); };
+        inp.click();
+      };
+
+      // ESC schließt Import
+      window.addEventListener('keydown', function(e){ if(e.key==='Escape'){ const mb=qs('#import-backdrop'); if(mb && mb.style.display==='flex') closeImport(); }});
+    });
+  </script>
+</body>
+</html>
