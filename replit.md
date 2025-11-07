@@ -14,8 +14,17 @@ Preferred communication style: Simple, everyday language.
 
 - **Module Reorganization**: Previous "Pricing" module renamed to "Direktfahrten" (Direct Delivery) to accurately reflect its distance-based pricing functionality
 - **New Preisberechnung Module**: Implemented real parcel calculator with multi-row package entries, volumetric weight calculation, and service-specific surcharges
-- **Pricing Settings Schema**: Added comprehensive database schema for global and service-specific pricing settings (fuel%, toll%, VAT%, service surcharges)
-- **Backend APIs**: Created GET/PATCH endpoints for pricing settings management with Zod validation
+- **Pricing Settings Schema**: Added comprehensive database schema for global and service-specific pricing settings (fuel%, toll%, VAT%, service surcharges) with singleton pattern
+- **Backend APIs**: 
+  - GET/PATCH endpoints for pricing settings with race-safe singleton implementation
+  - POST /api/calculate-parcel-price with Zod validation for package inputs
+- **Calculation Engine**: Volumetric weight (factor 150/168), Gurtmaß, service-specific surcharges, fuel/toll/VAT totals
+- **Frontend**: Multi-row package table with live metrics display (volumetric weight, chargeable weight, Gurtmaß)
+
+**Known Limitations:**
+- Base pricing for PAKET and Stückgut uses placeholder brackets (not driven by pricing_settings)
+- No settings modal yet (planned)
+- No authentication on pricing settings endpoints (critical security gap)
 
 ## System Architecture
 

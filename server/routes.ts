@@ -2,8 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import * as plzApi from "./services/plzApi";
-import { insertTariffSchema, updateTariffSchema, updatePricingSettingsSchema } from "@shared/schema";
+import { insertTariffSchema, updateTariffSchema, updatePricingSettingsSchema, calculateParcelPriceSchema } from "@shared/schema";
 import { z } from "zod";
+import { PricingCalculator, type PackageInput } from "./services/pricingCalculations";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // PLZ API Routes - Postal code and locality search for DE/AT/CH
@@ -249,7 +250,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Price Calculation Route
+  // Parcel Price Calculation Route
+  app.post("/api/calculate-parcel-price", async (req, res) => {
+    try {
+      const validatedData = calculateParcelPriceSchema.parse(req.body);
+
+      const settings = await storage.getPricingSettings();
+      const calculator = new PricingCalculator(settings);
+      
+      const result = calculator.calculateTotal(validatedData.packages);
+      
+      res.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Calculate parcel price error:", error);
+      res.status(500).json({ error: "Failed to calculate parcel price" });
+    }
+  });
+
+  // Direct Delivery Price Calculation Route
   app.post("/api/calculate-price", async (req, res) => {
     try {
       const { tariffId, distance, weight, pieces } = req.body;

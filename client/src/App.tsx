@@ -6,13 +6,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { OrderProvider } from "@/contexts/OrderContext";
 import Dashboard from "@/pages/Dashboard";
 import DirectDelivery from "@/pages/DirectDelivery";
+import PriceCalculation from "@/pages/PriceCalculation";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
-      <Route path="/pricing" component={() => <div className="p-8 text-center">Preisberechnung (Paket-Kalkulator) kommt bald...</div>} />
+      <Route path="/pricing" component={PriceCalculation} />
       <Route path="/direct" component={DirectDelivery} />
       <Route path="/routes" component={() => <div className="p-8">Routen-Optimierer Modul kommt hier...</div>} />
       <Route path="/map" component={() => <div className="p-8">Live-Karte Modul kommt hier...</div>} />

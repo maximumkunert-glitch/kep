@@ -144,7 +144,13 @@ export const pricingSettings = pgTable("pricing_settings", {
   volumetricFactor: decimal("volumetric_factor", { precision: 5, scale: 0 }).notNull().default("150"),
   
   // Paketdienst settings
-  pkgBrackets: text("pkg_brackets").notNull().default("5:9.45,10:10.90,20:17.05,30:22.85,40:34.50"),
+  pkgBrackets: text("pkg_brackets").notNull().default(JSON.stringify([
+    { maxWeight: 5, price: 5.50 },
+    { maxWeight: 10, price: 7.00 },
+    { maxWeight: 20, price: 9.50 },
+    { maxWeight: 31.5, price: 13.00 },
+    { maxWeight: 999999, pricePerKg: 0.50, basePrice: 13.00, threshold: 31.5 }
+  ])),
   pkgPrivate: decimal("pkg_private", { precision: 10, scale: 2 }).notNull().default("1.50"),
   pkgIsland: decimal("pkg_island", { precision: 10, scale: 2 }).notNull().default("15.00"),
   pkgBulky: decimal("pkg_bulky", { precision: 10, scale: 2 }).notNull().default("15.00"),
@@ -153,7 +159,7 @@ export const pricingSettings = pgTable("pricing_settings", {
   onBase: decimal("on_base", { precision: 10, scale: 2 }).notNull().default("21.00"),
   onKgAbove4: decimal("on_kg_above_4", { precision: 10, scale: 2 }).notNull().default("1.90"),
   onThreshold: decimal("on_threshold", { precision: 5, scale: 2 }).notNull().default("3.0"),
-  onVolFactor: decimal("on_vol_factor", { precision: 5, scale: 0 }).notNull().default("167"),
+  onVolFactor: decimal("on_vol_factor", { precision: 5, scale: 0 }).notNull().default("168"),
   onBy12: decimal("on_by_12", { precision: 10, scale: 2 }).notNull().default("12.50"),
   onBy10: decimal("on_by_10", { precision: 10, scale: 2 }).notNull().default("17.50"),
   onBy9: decimal("on_by_9", { precision: 10, scale: 2 }).notNull().default("30.00"),
@@ -178,6 +184,18 @@ export const pricingSettings = pgTable("pricing_settings", {
   sgGurt3: decimal("sg_gurt_3", { precision: 10, scale: 2 }).notNull().default("10.00"),
   sgGurt4: decimal("sg_gurt_4", { precision: 10, scale: 2 }).notNull().default("15.00"),
   sgGurt5: decimal("sg_gurt_5", { precision: 10, scale: 2 }).notNull().default("45.00"),
+  
+  sgBrackets: text("sg_brackets").notNull().default(JSON.stringify([
+    { maxWeight: 50, price: 18.00 },
+    { maxWeight: 100, price: 24.00 },
+    { maxWeight: 150, price: 32.00 },
+    { maxWeight: 200, price: 42.00 },
+    { maxWeight: 300, price: 58.00 },
+    { maxWeight: 500, price: 85.00 },
+    { maxWeight: 700, price: 115.00 },
+    { maxWeight: 1000, price: 155.00 },
+    { maxWeight: 999999, pricePerKg: 0.15, basePrice: 155.00, threshold: 1000 }
+  ])),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -228,3 +246,22 @@ export const updatePricingSettingsSchema = insertPricingSettingsSchema.partial()
 export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;
 export type UpdatePricingSettings = z.infer<typeof updatePricingSettingsSchema>;
 export type PricingSettings = typeof pricingSettings.$inferSelect;
+
+export const packageInputSchema = z.object({
+  service: z.enum(["PAKET", "ON", "SG_P", "SG_PAL"]),
+  weight: z.number().min(0, "Weight must be non-negative"),
+  length: z.number().min(0, "Length must be non-negative"),
+  width: z.number().min(0, "Width must be non-negative"),
+  height: z.number().min(0, "Height must be non-negative"),
+  isPrivate: z.boolean().optional().default(false),
+  isIsland: z.boolean().optional().default(false),
+  isBulky: z.boolean().optional().default(false),
+  isAppointment: z.boolean().optional().default(false),
+  isPickup: z.boolean().optional().default(false),
+  notBand: z.boolean().optional().default(false),
+  notStack: z.boolean().optional().default(false),
+});
+
+export const calculateParcelPriceSchema = z.object({
+  packages: z.array(packageInputSchema).min(1, "At least one package is required"),
+});
