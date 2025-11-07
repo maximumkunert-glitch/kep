@@ -108,27 +108,6 @@ export default function ServiceSystemRow() {
               className="h-8 text-xs w-16" 
               data-testid="input-abhol-bis" 
             />
-            <span className="text-[10px]">von</span>
-            <Input 
-              value={zustellDatum} 
-              onChange={(e) => setZustellDatum(e.target.value)} 
-              className="h-8 text-xs w-20" 
-              data-testid="input-zustell-datum" 
-            />
-            <span className="text-[10px]">von</span>
-            <Input 
-              value={zustellVon} 
-              onChange={(e) => setZustellVon(e.target.value)} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-zustell-von" 
-            />
-            <span className="text-[10px]">bis</span>
-            <Input 
-              value={zustellBis} 
-              onChange={(e) => setZustellBis(e.target.value)} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-zustell-bis" 
-            />
           </div>
         </div>
       </div>
@@ -198,38 +177,24 @@ export default function ServiceSystemRow() {
           <Label className="text-xs font-semibold">Zustell.</Label>
           <div className="flex gap-1 items-center">
             <Input 
-              value="30.10.25" 
-              onChange={() => {}} 
+              value={zustellDatum} 
+              onChange={(e) => setZustellDatum(e.target.value)} 
               className="h-8 text-xs w-20" 
-              data-testid="input-zustell2-datum" 
+              data-testid="input-zustell-datum" 
             />
             <span className="text-[10px]">von</span>
             <Input 
-              value="09:00" 
-              onChange={() => {}} 
+              value={zustellVon} 
+              onChange={(e) => setZustellVon(e.target.value)} 
               className="h-8 text-xs w-16" 
-              data-testid="input-zustell2-von" 
+              data-testid="input-zustell-von" 
             />
             <span className="text-[10px]">bis</span>
             <Input 
-              value="12:00" 
-              onChange={() => {}} 
+              value={zustellBis} 
+              onChange={(e) => setZustellBis(e.target.value)} 
               className="h-8 text-xs w-16" 
-              data-testid="input-zustell2-bis" 
-            />
-            <span className="text-[10px]">von</span>
-            <Input 
-              value="09:00" 
-              onChange={() => {}} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-zustell3-von" 
-            />
-            <span className="text-[10px]">bis</span>
-            <Input 
-              value="12:00" 
-              onChange={() => {}} 
-              className="h-8 text-xs w-16" 
-              data-testid="input-zustell3-bis" 
+              data-testid="input-zustell-bis" 
             />
           </div>
         </div>
