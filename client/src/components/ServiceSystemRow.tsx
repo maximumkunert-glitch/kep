@@ -38,9 +38,9 @@ export default function ServiceSystemRow() {
   };
 
   return (
-    <div className="p-4 border-b bg-card space-y-2">
-      {/* Zeile 1: Service | Direkt | Fahrzeug | Caddy | Km | 0 | Rechner | Stück | 1 | Abhol. | Datum | von | Zeit | bis | Zeit */}
-      <div className="flex gap-2 items-center flex-wrap">
+    <div className="p-4 border-b bg-card">
+      <div className="grid gap-x-2 gap-y-2 items-center" style={{ gridTemplateColumns: 'auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto auto' }}>
+        {/* Zeile 1 */}
         <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
         <Select value={service} onValueChange={setService}>
           <SelectTrigger className="h-8 w-28" data-testid="select-service">
@@ -52,7 +52,6 @@ export default function ServiceSystemRow() {
             <SelectItem value="overnight">Overnight</SelectItem>
           </SelectContent>
         </Select>
-
         <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
         <Select value={fahrzeug} onValueChange={setFahrzeug}>
           <SelectTrigger className="h-8 w-28" data-testid="select-fahrzeug">
@@ -64,7 +63,6 @@ export default function ServiceSystemRow() {
             <SelectItem value="transporter">Transporter</SelectItem>
           </SelectContent>
         </Select>
-
         <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
         <Input
           value={km}
@@ -75,7 +73,6 @@ export default function ServiceSystemRow() {
         <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
           <Calculator className="h-3 w-3" />
         </Button>
-
         <Label className="text-xs font-semibold whitespace-nowrap">Stück</Label>
         <Input
           value={stueck}
@@ -83,7 +80,6 @@ export default function ServiceSystemRow() {
           className="h-8 font-mono text-center w-16"
           data-testid="input-stueck"
         />
-
         <Label className="text-xs font-semibold whitespace-nowrap">Abhol.</Label>
         <Input 
           value={abholDatum} 
@@ -105,10 +101,8 @@ export default function ServiceSystemRow() {
           className="h-8 text-xs w-16" 
           data-testid="input-abhol-bis" 
         />
-      </div>
 
-      {/* Zeile 2: System | SELBST | Produkt | Sofa Bus | DokuV | Kurier | 43 | Gew | 0,1 | Zustell. | Datum | von | Zeit | bis | Zeit */}
-      <div className="flex gap-2 items-center flex-wrap">
+        {/* Zeile 2 */}
         <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
         <Select value={system} onValueChange={setSystem}>
           <SelectTrigger className="h-8 w-28" data-testid="select-system">
@@ -119,7 +113,6 @@ export default function ServiceSystemRow() {
             <SelectItem value="EXTERN">EXTERN</SelectItem>
           </SelectContent>
         </Select>
-
         <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
         <Select value={produkt} onValueChange={setProdukt}>
           <SelectTrigger className="h-8 w-28" data-testid="select-produkt">
@@ -130,7 +123,6 @@ export default function ServiceSystemRow() {
             <SelectItem value="standard">Standard</SelectItem>
           </SelectContent>
         </Select>
-
         <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
         <Dialog open={dokuVOpen} onOpenChange={setDokuVOpen}>
           <DialogTrigger asChild>
@@ -217,7 +209,6 @@ export default function ServiceSystemRow() {
             </div>
           </DialogContent>
         </Dialog>
-
         <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
         <Select value={kurier} onValueChange={setKurier}>
           <SelectTrigger className="h-8 w-16" data-testid="select-kurier">
@@ -228,7 +219,6 @@ export default function ServiceSystemRow() {
             <SelectItem value="42">42</SelectItem>
           </SelectContent>
         </Select>
-
         <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
         <Input
           value={gewicht}
@@ -236,7 +226,6 @@ export default function ServiceSystemRow() {
           className="h-8 font-mono text-right w-16"
           data-testid="input-gewicht"
         />
-
         <Label className="text-xs font-semibold whitespace-nowrap">Zustell.</Label>
         <Input 
           value={zustellDatum} 
