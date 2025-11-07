@@ -25,13 +25,13 @@ export default function ServiceSystemRow() {
   const [gewicht, setGewicht] = useState("250");
 
   return (
-    <div className="p-4 border-b bg-card space-y-3">
+    <div className="p-4 border-b bg-card space-y-2">
       {/* Service-Zeile */}
-      <div className="flex gap-2 items-end">
-        <div className="w-32">
-          <Label className="text-xs font-semibold">Service</Label>
+      <div className="flex gap-2 items-center flex-wrap">
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Service</Label>
           <Select value={service} onValueChange={setService}>
-            <SelectTrigger className="h-8" data-testid="select-service">
+            <SelectTrigger className="h-8 w-32" data-testid="select-service">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -42,10 +42,10 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div className="w-32">
-          <Label className="text-xs font-semibold">Fahrzeug</Label>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Fahrzeug</Label>
           <Select value={fahrzeug} onValueChange={setFahrzeug}>
-            <SelectTrigger className="h-8" data-testid="select-fahrzeug">
+            <SelectTrigger className="h-8 w-32" data-testid="select-fahrzeug">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -56,27 +56,25 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div className="w-24">
-          <Label className="text-xs font-semibold">Km</Label>
-          <div className="flex gap-1">
-            <Input
-              value={km}
-              onChange={(e) => setKm(e.target.value)}
-              className="h-8 font-mono w-12"
-              data-testid="input-km"
-            />
-            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
-              <Calculator className="h-3 w-3" />
-            </Button>
-          </div>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Km</Label>
+          <Input
+            value={km}
+            onChange={(e) => setKm(e.target.value)}
+            className="h-8 font-mono w-12"
+            data-testid="input-km"
+          />
+          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
+            <Calculator className="h-3 w-3" />
+          </Button>
         </div>
 
-        <div className="w-16">
-          <Label className="text-xs font-semibold">Stück</Label>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Stück</Label>
           <Input
             value={stueck}
             onChange={(e) => setStueck(e.target.value)}
-            className="h-8 font-mono text-center"
+            className="h-8 font-mono text-center w-16"
             data-testid="input-stueck"
           />
         </div>
@@ -107,11 +105,11 @@ export default function ServiceSystemRow() {
       </div>
 
       {/* System-Zeile */}
-      <div className="flex gap-2 items-end">
-        <div className="w-32">
-          <Label className="text-xs font-semibold">System</Label>
+      <div className="flex gap-2 items-center flex-wrap">
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">System</Label>
           <Select value={system} onValueChange={setSystem}>
-            <SelectTrigger className="h-8" data-testid="select-system">
+            <SelectTrigger className="h-8 w-32" data-testid="select-system">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -121,10 +119,10 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div className="w-32">
-          <Label className="text-xs font-semibold">Produkt</Label>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Produkt</Label>
           <Select value={produkt} onValueChange={setProdukt}>
-            <SelectTrigger className="h-8" data-testid="select-produkt">
+            <SelectTrigger className="h-8 w-32" data-testid="select-produkt">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -134,20 +132,20 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div className="w-20">
-          <Label className="text-xs font-semibold">DokuV</Label>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">DokuV</Label>
           <Input
             value={dokuv}
             onChange={(e) => setDokuv(e.target.value)}
-            className="h-8"
+            className="h-8 w-20"
             data-testid="input-dokuv"
           />
         </div>
 
-        <div className="w-20">
-          <Label className="text-xs font-semibold">Kurier</Label>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Kurier</Label>
           <Select value={kurier} onValueChange={setKurier}>
-            <SelectTrigger className="h-8" data-testid="select-kurier">
+            <SelectTrigger className="h-8 w-20" data-testid="select-kurier">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -157,12 +155,12 @@ export default function ServiceSystemRow() {
           </Select>
         </div>
 
-        <div className="w-20">
-          <Label className="text-xs font-semibold">Gew</Label>
+        <div className="flex gap-1 items-center">
+          <Label className="text-xs font-semibold whitespace-nowrap">Gew</Label>
           <Input
             value={gewicht}
             onChange={(e) => setGewicht(e.target.value)}
-            className="h-8 font-mono text-right"
+            className="h-8 font-mono text-right w-20"
             data-testid="input-gewicht"
           />
         </div>
