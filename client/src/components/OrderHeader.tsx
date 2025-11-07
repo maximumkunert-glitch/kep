@@ -21,26 +21,26 @@ export default function OrderHeader() {
     <div className="border-b bg-card p-4">
       <div className="flex gap-4 items-start justify-between">
         {/* Linker Bereich: 3 Spalten */}
-        <div className="flex gap-4">
+        <div className="flex gap-3">
           {/* Spalte 1: Kd.Nr. / Firma */}
           <div className="space-y-2">
-            <div>
-              <Label htmlFor="kd-nr" className="text-xs font-semibold text-muted-foreground">Kd.Nr.</Label>
+            <div className="flex gap-2 items-center">
+              <Label htmlFor="kd-nr" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">Kd.Nr.</Label>
               <Input
                 id="kd-nr"
                 value={kdNr}
                 onChange={(e) => setKdNr(e.target.value)}
-                className="h-9 w-32"
+                className="h-8 w-28"
                 data-testid="input-kd-nr"
               />
             </div>
-            <div>
-              <Label htmlFor="firma" className="text-xs font-semibold text-muted-foreground">Firma</Label>
+            <div className="flex gap-2 items-center">
+              <Label htmlFor="firma" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">Firma</Label>
               <Input
                 id="firma"
                 value={firma}
                 onChange={(e) => setFirma(e.target.value)}
-                className="h-9 w-32"
+                className="h-8 w-28"
                 data-testid="input-firma"
               />
             </div>
@@ -48,23 +48,23 @@ export default function OrderHeader() {
 
           {/* Spalte 2: POD-Nummer / Master AWB */}
           <div className="space-y-2">
-            <div>
-              <Label htmlFor="pod-number" className="text-xs font-semibold text-muted-foreground">POD-Nummer</Label>
+            <div className="flex gap-2 items-center">
+              <Label htmlFor="pod-number" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">POD-Nummer</Label>
               <Input
                 id="pod-number"
                 value={podNumber}
                 onChange={(e) => setPodNumber(e.target.value)}
-                className="h-9 font-mono w-32"
+                className="h-8 font-mono w-28"
                 data-testid="input-pod-number"
               />
             </div>
-            <div>
-              <Label htmlFor="master-awb" className="text-xs font-semibold text-muted-foreground">Master AWB</Label>
+            <div className="flex gap-2 items-center">
+              <Label htmlFor="master-awb" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">Master AWB</Label>
               <Input
                 id="master-awb"
                 value={masterAwb}
                 onChange={(e) => setMasterAwb(e.target.value)}
-                className="h-9 font-mono w-32"
+                className="h-8 font-mono w-28"
                 data-testid="input-master-awb"
               />
             </div>
@@ -72,23 +72,23 @@ export default function OrderHeader() {
 
           {/* Spalte 3: ID / Frs. Nr. */}
           <div className="space-y-2">
-            <div>
-              <Label htmlFor="order-id" className="text-xs font-semibold text-muted-foreground">ID</Label>
+            <div className="flex gap-2 items-center">
+              <Label htmlFor="order-id" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">ID</Label>
               <Input
                 id="order-id"
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
-                className="h-9 font-mono w-32"
+                className="h-8 font-mono w-28"
                 data-testid="input-order-id"
               />
             </div>
-            <div>
-              <Label htmlFor="frsnr" className="text-xs font-semibold text-muted-foreground">Frs. Nr.</Label>
+            <div className="flex gap-2 items-center">
+              <Label htmlFor="frsnr" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">Frs. Nr.</Label>
               <Input
                 id="frsnr"
                 value={frsnr}
                 onChange={(e) => setFrsnr(e.target.value)}
-                className="h-9 w-32"
+                className="h-8 w-28"
                 data-testid="input-frsnr"
               />
             </div>
