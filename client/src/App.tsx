@@ -3,14 +3,20 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import Dashboard from "@/pages/Dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={Dashboard} />
+      <Route path="/pricing" component={() => <div className="p-8">Preisberechnung Modul kommt hier...</div>} />
+      <Route path="/direct" component={() => <div className="p-8">Direktfahrten Modul kommt hier...</div>} />
+      <Route path="/routes" component={() => <div className="p-8">Routen-Optimierer Modul kommt hier...</div>} />
+      <Route path="/map" component={() => <div className="p-8">Live-Karte Modul kommt hier...</div>} />
+      <Route path="/logbook" component={() => <div className="p-8">Fahrtenbuch Modul kommt hier...</div>} />
+      <Route path="/customers" component={() => <div className="p-8">Kunden Modul kommt hier...</div>} />
+      <Route path="/settings" component={() => <div className="p-8">Einstellungen Modul kommt hier...</div>} />
       <Route component={NotFound} />
     </Switch>
   );
