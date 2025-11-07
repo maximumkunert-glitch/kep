@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-interface SenderReceiverData {
+export interface SenderReceiverData {
   caller: string;
   firma1: string;
   firma2: string;
@@ -15,46 +15,58 @@ interface SenderReceiverData {
   fax: string;
 }
 
+export type OrderStatus = "Neu" | "Offen" | "Bearbeitet" | "Klärung" | "Abgeschlossen";
+
 interface OrderContextType {
+  orderId: string | null;
+  status: OrderStatus;
   sender: SenderReceiverData;
   receiver: SenderReceiverData;
   setSender: (data: SenderReceiverData) => void;
   setReceiver: (data: SenderReceiverData) => void;
+  setStatus: (status: OrderStatus) => void;
   getFullAddress: (data: SenderReceiverData) => string;
+  resetOrder: () => void;
+  isLocked: boolean;
 }
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
-export function OrderProvider({ children }: { children: ReactNode }) {
-  const [sender, setSender] = useState<SenderReceiverData>({
-    caller: "",
-    firma1: "ZGG",
-    firma2: "Zeitzer Guss GmbH",
-    strasse: "Naumburger Strasse",
-    nr: "52",
-    land: "Deutschland",
-    plz: "06712",
-    ort: "Zeitz",
-    mobil: "+49",
-    telefon: "",
-    email: "",
-    fax: ""
-  });
+const initialSender: SenderReceiverData = {
+  caller: "",
+  firma1: "",
+  firma2: "",
+  strasse: "",
+  nr: "",
+  land: "Deutschland",
+  plz: "",
+  ort: "",
+  mobil: "+49",
+  telefon: "",
+  email: "",
+  fax: ""
+};
 
-  const [receiver, setReceiver] = useState<SenderReceiverData>({
-    caller: "",
-    firma1: "SILBITZ GUSS GMBH",
-    firma2: "",
-    strasse: "Dr Maruschky Str.",
-    nr: "2",
-    land: "Deutschland",
-    plz: "07613",
-    ort: "SILBITZ",
-    mobil: "+49",
-    telefon: "800",
-    email: "36693",
-    fax: ""
-  });
+const initialReceiver: SenderReceiverData = {
+  caller: "",
+  firma1: "",
+  firma2: "",
+  strasse: "",
+  nr: "",
+  land: "Deutschland",
+  plz: "",
+  ort: "",
+  mobil: "+49",
+  telefon: "",
+  email: "",
+  fax: ""
+};
+
+export function OrderProvider({ children }: { children: ReactNode }) {
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const [status, setStatus] = useState<OrderStatus>("Neu");
+  const [sender, setSender] = useState<SenderReceiverData>(initialSender);
+  const [receiver, setReceiver] = useState<SenderReceiverData>(initialReceiver);
 
   const getFullAddress = (data: SenderReceiverData): string => {
     const parts = [
@@ -67,8 +79,28 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     return parts.join(", ");
   };
 
+  const resetOrder = () => {
+    setOrderId(null);
+    setStatus("Neu");
+    setSender(initialSender);
+    setReceiver(initialReceiver);
+  };
+
+  const isLocked = status === "Abgeschlossen";
+
   return (
-    <OrderContext.Provider value={{ sender, receiver, setSender, setReceiver, getFullAddress }}>
+    <OrderContext.Provider value={{ 
+      orderId, 
+      status, 
+      sender, 
+      receiver, 
+      setSender, 
+      setReceiver, 
+      setStatus, 
+      getFullAddress, 
+      resetOrder,
+      isLocked
+    }}>
       {children}
     </OrderContext.Provider>
   );

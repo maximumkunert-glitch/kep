@@ -25,7 +25,7 @@ const germanCities = [
 ];
 
 export default function SenderReceiverForm() {
-  const { sender, receiver, setSender, setReceiver } = useOrderContext();
+  const { sender, receiver, setSender, setReceiver, isLocked } = useOrderContext();
   const [senderPlzOpen, setSenderPlzOpen] = useState(false);
   const [receiverPlzOpen, setReceiverPlzOpen] = useState(false);
   
@@ -64,7 +64,7 @@ export default function SenderReceiverForm() {
                 <SelectItem value="caller2">Kunde 2</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-add-sender-caller">
+            <Button disabled={isLocked} variant="ghost" size="icon" className="h-8 w-8" data-testid="button-add-sender-caller">
               <Plus className="h-4 w-4" />
             </Button>
           </div>
@@ -73,17 +73,17 @@ export default function SenderReceiverForm() {
         <div className="space-y-2">
           <div>
             <Label className="text-xs font-semibold text-primary">Firma1 y</Label>
-            <Input value={sender.firma1} onChange={(e) => updateSender("firma1", e.target.value)} className="h-9" data-testid="input-sender-firma1" />
+            <Input disabled={isLocked} value={sender.firma1} onChange={(e) => updateSender("firma1", e.target.value)} className="h-9" data-testid="input-sender-firma1" />
           </div>
           <div>
             <Label className="text-xs font-semibold text-primary">Firma2</Label>
-            <Input value={sender.firma2} onChange={(e) => updateSender("firma2", e.target.value)} className="h-9" data-testid="input-sender-firma2" />
+            <Input disabled={isLocked} value={sender.firma2} onChange={(e) => updateSender("firma2", e.target.value)} className="h-9" data-testid="input-sender-firma2" />
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">
               <Label className="text-xs font-semibold text-primary">Strasse</Label>
               <Select value={sender.strasse} onValueChange={(v) => updateSender("strasse", v)}>
-                <SelectTrigger className="h-9" data-testid="select-sender-strasse">
+                <SelectTrigger disabled={isLocked} className="h-9" data-testid="select-sender-strasse">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -93,14 +93,14 @@ export default function SenderReceiverForm() {
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Nr</Label>
-              <Input value={sender.nr} onChange={(e) => updateSender("nr", e.target.value)} className="h-9" data-testid="input-sender-nr" />
+              <Input disabled={isLocked} value={sender.nr} onChange={(e) => updateSender("nr", e.target.value)} className="h-9" data-testid="input-sender-nr" />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">Land</Label>
               <Select value={sender.land} onValueChange={(v) => updateSender("land", v)}>
-                <SelectTrigger className="h-9" data-testid="select-sender-land">
+                <SelectTrigger disabled={isLocked} className="h-9" data-testid="select-sender-land">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -148,27 +148,27 @@ export default function SenderReceiverForm() {
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Ort</Label>
-              <Input value={sender.ort} onChange={(e) => updateSender("ort", e.target.value)} className="h-9" data-testid="input-sender-ort" />
+              <Input disabled={isLocked} value={sender.ort} onChange={(e) => updateSender("ort", e.target.value)} className="h-9" data-testid="input-sender-ort" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">Mobil</Label>
-              <Input value={sender.mobil} onChange={(e) => updateSender("mobil", e.target.value)} className="h-9" data-testid="input-sender-mobil" />
+              <Input disabled={isLocked} value={sender.mobil} onChange={(e) => updateSender("mobil", e.target.value)} className="h-9" data-testid="input-sender-mobil" />
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Telefon</Label>
-              <Input value={sender.telefon} onChange={(e) => updateSender("telefon", e.target.value)} className="h-9" data-testid="input-sender-telefon" />
+              <Input disabled={isLocked} value={sender.telefon} onChange={(e) => updateSender("telefon", e.target.value)} className="h-9" data-testid="input-sender-telefon" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">eMail</Label>
-              <Input value={sender.email} onChange={(e) => updateSender("email", e.target.value)} className="h-9" data-testid="input-sender-email" />
+              <Input disabled={isLocked} value={sender.email} onChange={(e) => updateSender("email", e.target.value)} className="h-9" data-testid="input-sender-email" />
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Fax</Label>
-              <Input value={sender.fax} onChange={(e) => updateSender("fax", e.target.value)} className="h-9" data-testid="input-sender-fax" />
+              <Input disabled={isLocked} value={sender.fax} onChange={(e) => updateSender("fax", e.target.value)} className="h-9" data-testid="input-sender-fax" />
             </div>
           </div>
         </div>
@@ -183,17 +183,17 @@ export default function SenderReceiverForm() {
         <div className="space-y-2">
           <div>
             <Label className="text-xs font-semibold text-primary">Firma1 z</Label>
-            <Input value={receiver.firma1} onChange={(e) => updateReceiver("firma1", e.target.value)} className="h-9" data-testid="input-receiver-firma1" />
+            <Input disabled={isLocked} value={receiver.firma1} onChange={(e) => updateReceiver("firma1", e.target.value)} className="h-9" data-testid="input-receiver-firma1" />
           </div>
           <div>
             <Label className="text-xs font-semibold text-primary">Firma2</Label>
-            <Input value={receiver.firma2} onChange={(e) => updateReceiver("firma2", e.target.value)} className="h-9" data-testid="input-receiver-firma2" />
+            <Input disabled={isLocked} value={receiver.firma2} onChange={(e) => updateReceiver("firma2", e.target.value)} className="h-9" data-testid="input-receiver-firma2" />
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">
               <Label className="text-xs font-semibold text-primary">Strasse</Label>
               <Select value={receiver.strasse} onValueChange={(v) => updateReceiver("strasse", v)}>
-                <SelectTrigger className="h-9" data-testid="select-receiver-strasse">
+                <SelectTrigger disabled={isLocked} className="h-9" data-testid="select-receiver-strasse">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -203,14 +203,14 @@ export default function SenderReceiverForm() {
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Nr</Label>
-              <Input value={receiver.nr} onChange={(e) => updateReceiver("nr", e.target.value)} className="h-9" data-testid="input-receiver-nr" />
+              <Input disabled={isLocked} value={receiver.nr} onChange={(e) => updateReceiver("nr", e.target.value)} className="h-9" data-testid="input-receiver-nr" />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">Land</Label>
               <Select value={receiver.land} onValueChange={(v) => updateReceiver("land", v)}>
-                <SelectTrigger className="h-9" data-testid="select-receiver-land">
+                <SelectTrigger disabled={isLocked} className="h-9" data-testid="select-receiver-land">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -258,27 +258,27 @@ export default function SenderReceiverForm() {
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Ort</Label>
-              <Input value={receiver.ort} onChange={(e) => updateReceiver("ort", e.target.value)} className="h-9" data-testid="input-receiver-ort" />
+              <Input disabled={isLocked} value={receiver.ort} onChange={(e) => updateReceiver("ort", e.target.value)} className="h-9" data-testid="input-receiver-ort" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">Mobil</Label>
-              <Input value={receiver.mobil} onChange={(e) => updateReceiver("mobil", e.target.value)} className="h-9" data-testid="input-receiver-mobil" />
+              <Input disabled={isLocked} value={receiver.mobil} onChange={(e) => updateReceiver("mobil", e.target.value)} className="h-9" data-testid="input-receiver-mobil" />
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Telefon</Label>
-              <Input value={receiver.telefon} onChange={(e) => updateReceiver("telefon", e.target.value)} className="h-9" data-testid="input-receiver-telefon" />
+              <Input disabled={isLocked} value={receiver.telefon} onChange={(e) => updateReceiver("telefon", e.target.value)} className="h-9" data-testid="input-receiver-telefon" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label className="text-xs font-semibold text-primary">eMail</Label>
-              <Input value={receiver.email} onChange={(e) => updateReceiver("email", e.target.value)} className="h-9" data-testid="input-receiver-email" />
+              <Input disabled={isLocked} value={receiver.email} onChange={(e) => updateReceiver("email", e.target.value)} className="h-9" data-testid="input-receiver-email" />
             </div>
             <div>
               <Label className="text-xs font-semibold text-primary">Fax</Label>
-              <Input value={receiver.fax} onChange={(e) => updateReceiver("fax", e.target.value)} className="h-9" data-testid="input-receiver-fax" />
+              <Input disabled={isLocked} value={receiver.fax} onChange={(e) => updateReceiver("fax", e.target.value)} className="h-9" data-testid="input-receiver-fax" />
             </div>
           </div>
         </div>
