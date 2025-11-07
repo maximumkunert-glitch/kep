@@ -4,8 +4,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Calculator, Upload, FileText, X } from "lucide-react";
+import { Calculator, Upload, FileText, X, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useOrderContext } from "@/contexts/OrderContext";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function ServiceSystemRow() {
   //todo: remove mock functionality
@@ -25,6 +28,10 @@ export default function ServiceSystemRow() {
   const [gewicht, setGewicht] = useState("250");
   const [dokumente, setDokumente] = useState<File[]>([]);
   const [dokuVOpen, setDokuVOpen] = useState(false);
+  const [calculating, setCalculating] = useState(false);
+  
+  const { sender, receiver, getFullAddress } = useOrderContext();
+  const { toast } = useToast();
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -35,6 +42,49 @@ export default function ServiceSystemRow() {
 
   const removeDokument = (index: number) => {
     setDokumente(dokumente.filter((_, i) => i !== index));
+  };
+
+  const calculateDistance = async () => {
+    setCalculating(true);
+    try {
+      const fromAddress = getFullAddress(sender);
+      const toAddress = getFullAddress(receiver);
+
+      if (!fromAddress || !toAddress) {
+        toast({
+          title: "Fehler",
+          description: "Bitte Absender und Empfänger Adressen eingeben",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const response = await apiRequest("POST", "/api/ors/distance", {
+        fromAddress,
+        toAddress
+      });
+
+      const data = await response.json();
+      
+      if (data.distance) {
+        setKm(data.distance.toString());
+        toast({
+          title: "Erfolg",
+          description: `Entfernung: ${data.distance} km berechnet`,
+        });
+      } else {
+        throw new Error("Keine Distanz erhalten");
+      }
+    } catch (error) {
+      console.error("Distance calculation error:", error);
+      toast({
+        title: "Fehler",
+        description: "KM-Berechnung fehlgeschlagen. Bitte Adressen prüfen.",
+        variant: "destructive"
+      });
+    } finally {
+      setCalculating(false);
+    }
   };
 
   return (
@@ -74,8 +124,15 @@ export default function ServiceSystemRow() {
             className="h-8 font-mono w-14 text-sm"
             data-testid="input-km"
           />
-          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-calc-km">
-            <Calculator className="h-3 w-3" />
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8" 
+            onClick={calculateDistance}
+            disabled={calculating}
+            data-testid="button-calc-km"
+          >
+            {calculating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Calculator className="h-3 w-3" />}
           </Button>
         </div>
 

@@ -3,63 +3,16 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
-import { useState } from "react";
-
-interface SenderReceiverData {
-  sta: string;
-  caller: string;
-  firma1: string;
-  firma2: string;
-  strasse: string;
-  nr: string;
-  land: string;
-  plz: string;
-  ort: string;
-  mobil: string;
-  telefon: string;
-  email: string;
-  fax: string;
-}
+import { useOrderContext } from "@/contexts/OrderContext";
 
 export default function SenderReceiverForm() {
-  //todo: remove mock functionality
-  const [sender, setSender] = useState<SenderReceiverData>({
-    sta: "",
-    caller: "",
-    firma1: "ZGG",
-    firma2: "Zeitzer Guss GmbH",
-    strasse: "Naumburger Strasse",
-    nr: "52",
-    land: "Deutschland",
-    plz: "06712",
-    ort: "Zeitz",
-    mobil: "+49",
-    telefon: "",
-    email: "",
-    fax: ""
-  });
-
-  const [receiver, setReceiver] = useState<SenderReceiverData>({
-    sta: "",
-    caller: "",
-    firma1: "SILBITZ GUSS GMBH",
-    firma2: "",
-    strasse: "Dr Maruschky Str.",
-    nr: "2",
-    land: "Deutschland",
-    plz: "07613",
-    ort: "SILBITZ",
-    mobil: "+49",
-    telefon: "800",
-    email: "36693",
-    fax: ""
-  });
-
-  const updateSender = (field: keyof SenderReceiverData, value: string) => {
+  const { sender, receiver, setSender, setReceiver } = useOrderContext();
+  
+  const updateSender = (field: string, value: string) => {
     setSender({ ...sender, [field]: value });
   };
 
-  const updateReceiver = (field: keyof SenderReceiverData, value: string) => {
+  const updateReceiver = (field: string, value: string) => {
     setReceiver({ ...receiver, [field]: value });
   };
 
