@@ -66,6 +66,7 @@ export default function OrderTabs() {
                   <Label className="text-xs">Zuschläge</Label>
                   <Input
                     value={verkaufsZuschlag}
+                    onChange={(e) => setVerkaufsZuschlag(e.target.value)}
                     className="h-9 text-xs"
                     data-testid="input-verkaufs-zuschlag"
                   />
@@ -151,7 +152,7 @@ export default function OrderTabs() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label className="text-xs">Zuschläge</Label>
-                  <Input className="h-9 text-xs" onChange={() => {}} data-testid="input-kurier-zuschlag" />
+                  <Input defaultValue="" className="h-9 text-xs" data-testid="input-kurier-zuschlag" />
                 </div>
                 <div>
                   <Label className="text-xs invisible">.</Label>
@@ -164,8 +165,7 @@ export default function OrderTabs() {
               <div>
                 <Label className="text-xs">Betrag</Label>
                 <Input
-                  value="0.00"
-                  onChange={() => {}}
+                  defaultValue="0.00"
                   className="h-9 font-mono text-right"
                   data-testid="input-kurier-betrag"
                 />
@@ -175,9 +175,8 @@ export default function OrderTabs() {
                 <Label className="text-xs">Gesamtpreis</Label>
                 <Input
                   value="0.00"
-                  onChange={() => {}}
-                  className="h-9 font-mono text-right bg-chart-2/5"
                   readOnly
+                  className="h-9 font-mono text-right bg-chart-2/5"
                   data-testid="text-kurier-gesamt"
                 />
               </div>
@@ -185,8 +184,7 @@ export default function OrderTabs() {
               <div>
                 <Label className="text-xs">MwSt</Label>
                 <Input
-                  value="0.00"
-                  onChange={() => {}}
+                  defaultValue="0.00"
                   className="h-9 font-mono text-right"
                   data-testid="input-kurier-mwst"
                 />
@@ -196,9 +194,8 @@ export default function OrderTabs() {
                 <Label className="text-xs font-bold">Endbetrag</Label>
                 <Input
                   value="0.00"
-                  onChange={() => {}}
-                  className="h-9 font-mono text-right bg-chart-2/10 font-bold"
                   readOnly
+                  className="h-9 font-mono text-right bg-chart-2/10 font-bold"
                   data-testid="text-kurier-end"
                 />
               </div>

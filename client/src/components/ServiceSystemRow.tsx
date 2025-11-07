@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 export default function ServiceSystemRow() {
   //todo: remove mock functionality
-  const [service, setService] = useState("sonstige");
+  const [service, setService] = useState("direkt");
   const [fahrzeug, setFahrzeug] = useState("bus-kast");
   const [km, setKm] = useState("0");
   const [stueck, setStueck] = useState("1");
@@ -99,9 +99,12 @@ export default function ServiceSystemRow() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="sonstige">Sonstige</SelectItem>
-              <SelectItem value="express">Express</SelectItem>
-              <SelectItem value="overnight">Overnight</SelectItem>
+              <SelectItem value="direkt">Direkt</SelectItem>
+              <SelectItem value="international">International</SelectItem>
+              <SelectItem value="on">ON</SelectItem>
+              <SelectItem value="paket">Paket</SelectItem>
+              <SelectItem value="stueckgut">Stückgut</SelectItem>
+              <SelectItem value="sonstiges">Sonstiges</SelectItem>
             </SelectContent>
           </Select>
 
